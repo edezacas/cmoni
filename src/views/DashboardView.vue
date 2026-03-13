@@ -150,8 +150,8 @@ const recent = computed(() =>
 
 async function loadData() {
   ;[allTx.value, categories.value] = await Promise.all([
-    db.transactions.toArray(),
-    db.categories.toArray(),
+    db.transactions.getAll(),
+    db.categories.getAll(),
   ])
 }
 

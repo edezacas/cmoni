@@ -82,8 +82,8 @@ const txByBank = computed(() => {
 
 async function loadData() {
   ;[banks.value, transactions.value] = await Promise.all([
-    db.banks.toArray(),
-    db.transactions.toArray(),
+    db.banks.getAll(),
+    db.transactions.getAll(),
   ])
 }
 

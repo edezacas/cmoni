@@ -90,8 +90,8 @@ const byType = computed(() => {
 
 async function loadData() {
   ;[categories.value, transactions.value] = await Promise.all([
-    db.categories.toArray(),
-    db.transactions.toArray(),
+    db.categories.getAll(),
+    db.transactions.getAll(),
   ])
 }
 

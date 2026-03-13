@@ -585,3 +585,76 @@ textarea.input { resize: vertical; min-height: 70px; }
 @media (min-width: 1400px) {
   .main-content { padding: 2.5rem 3rem 3rem; }
 }
+
+/* ── AUTH ─────────────────────────────────────────────────────────────────── */
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  padding: 1rem;
+}
+.auth-card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+  padding: 2rem;
+  width: min(420px, 100%);
+}
+.auth-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  margin-bottom: 1.75rem;
+}
+.auth-logo .logo      { font-size: 2rem; }
+.auth-logo .logo-text { font-size: 1.4rem; font-weight: 700; color: var(--primary); }
+
+.auth-tabs {
+  display: flex;
+  border-bottom: 2px solid var(--border);
+  margin-bottom: 1.5rem;
+}
+.auth-tab {
+  flex: 1;
+  padding: .65rem;
+  background: none;
+  border: none;
+  font-size: .9rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: color .15s, border-color .15s;
+}
+.auth-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+.auth-error   { color: var(--danger);  font-size: .875rem; background: #fff5f5; padding: .6rem .85rem; border-radius: 6px; }
+.auth-success { color: var(--success); font-size: .875rem; background: #f0fdf4; padding: .6rem .85rem; border-radius: 6px; }
+
+.btn-block { width: 100%; }
+
+/* ── INIT LOADING ─────────────────────────────────────────────────────────── */
+.init-loading {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  color: var(--text-muted);
+}
+.init-loading .logo { font-size: 3rem; }
+
+/* ── USER EMAIL (sidebar) ─────────────────────────────────────────────────── */
+.user-email {
+  font-size: .75rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 .1rem .25rem;
+}

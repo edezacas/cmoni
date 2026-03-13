@@ -157,9 +157,9 @@ const filteredTx = computed(() =>
 
 async function loadData() {
   ;[transactions.value, banks.value, categories.value] = await Promise.all([
-    db.transactions.orderBy('date').reverse().toArray(),
-    db.banks.toArray(),
-    db.categories.toArray(),
+    db.transactions.getAll(),
+    db.banks.getAll(),
+    db.categories.getAll(),
   ])
 }
 
