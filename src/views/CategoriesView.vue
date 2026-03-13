@@ -1,23 +1,28 @@
 <template>
   <div>
-    <div class="page-header">
-      <h1>Categorías</h1>
+    <!-- Cabecera -->
+    <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
+      <h1 class="text-[1.55rem] font-bold tracking-tight">Categorías</h1>
       <button class="btn btn-primary" @click="openNew">+ Añadir categoría</button>
     </div>
 
-    <div v-for="(cats, type) in byType" :key="type" class="card" style="margin-bottom:1rem">
-      <div class="card-header">
+    <div v-for="(cats, type) in byType" :key="type" class="bg-white rounded-xl shadow-sm overflow-hidden mb-4">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-slate-200 font-semibold text-sm bg-slate-50">
         <span class="badge" :style="{ background: TYPES[type].color }">{{ TYPES[type].label }}</span>
-        <span class="text-muted" style="font-size:.8rem">
+        <span class="text-slate-500 text-[0.8rem]">
           {{ cats.length }} categoría{{ cats.length !== 1 ? 's' : '' }}
         </span>
       </div>
-      <p v-if="cats.length === 0" class="empty-msg">Sin categorías de este tipo.</p>
-      <div v-else class="cat-list">
-        <div v-for="cat in cats" :key="cat.id" class="cat-item">
-          <span class="cat-name">{{ cat.name }}</span>
-          <span class="cat-count">{{ txByCat[cat.id] || 0 }} mov.</span>
-          <div class="cat-actions">
+      <p v-if="cats.length === 0" class="py-10 px-6 text-center text-slate-500 text-sm">Sin categorías de este tipo.</p>
+      <div v-else class="py-1">
+        <div
+          v-for="cat in cats"
+          :key="cat.id"
+          class="flex items-center gap-3 px-5 py-[0.65rem] border-b border-slate-200 last:border-b-0"
+        >
+          <span class="flex-1 text-[0.9rem] font-medium">{{ cat.name }}</span>
+          <span class="text-[0.78rem] text-slate-500 shrink-0">{{ txByCat[cat.id] || 0 }} mov.</span>
+          <div class="flex gap-1.5 shrink-0">
             <button class="btn btn-sm btn-secondary" title="Editar"   @click="openEdit(cat)">✏️</button>
             <button
               class="btn btn-sm btn-danger"
@@ -36,18 +41,18 @@
       :title="editingCat ? 'Editar categoría' : 'Nueva categoría'"
       @close="closeModal"
     >
-      <form class="form" @submit.prevent="saveCategory">
-        <div class="form-group">
-          <label>Nombre *</label>
+      <form class="flex flex-col gap-4" @submit.prevent="saveCategory">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-sm font-semibold text-slate-800">Nombre *</label>
           <input v-model="form.name" type="text" class="input" required placeholder="Ej: Alimentación, Seguros…">
         </div>
-        <div class="form-group">
-          <label>Tipo *</label>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-sm font-semibold text-slate-800">Tipo *</label>
           <select v-model="form.type" class="input" required>
             <option v-for="(v, k) in TYPES" :key="k" :value="k">{{ v.label }}</option>
           </select>
         </div>
-        <div class="form-actions">
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200 mt-1">
           <button type="button" class="btn btn-secondary" @click="closeModal">Cancelar</button>
           <button type="submit" class="btn btn-primary">
             {{ editingCat ? 'Guardar cambios' : 'Añadir categoría' }}

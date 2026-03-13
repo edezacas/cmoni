@@ -1,8 +1,9 @@
 <template>
   <div>
-    <div class="page-header">
-      <h1>Resumen</h1>
-      <div class="period-selector">
+    <!-- Cabecera de página -->
+    <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
+      <h1 class="text-[1.55rem] font-bold tracking-tight">Resumen</h1>
+      <div class="flex gap-2 items-center">
         <select v-model="selMonth" class="input input-sm">
           <option v-for="(m, i) in MONTHS" :key="i" :value="i + 1">{{ m }}</option>
         </select>
@@ -13,62 +14,79 @@
     </div>
 
     <!-- KPI cards -->
-    <div class="kpi-grid">
-      <div class="kpi-card kpi-income">
-        <div class="kpi-label">Ingresos</div>
-        <div class="kpi-value">{{ fmt.currency(totals.ingreso) }}</div>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-l-emerald-500">
+        <div class="text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 font-semibold mb-2">Ingresos</div>
+        <div class="text-[1.45rem] font-bold text-emerald-500">{{ fmt.currency(totals.ingreso) }}</div>
       </div>
-      <div class="kpi-card kpi-expense">
-        <div class="kpi-label">Gastos</div>
-        <div class="kpi-value">{{ fmt.currency(totals.gasto) }}</div>
+      <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-l-red-500">
+        <div class="text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 font-semibold mb-2">Gastos</div>
+        <div class="text-[1.45rem] font-bold text-red-500">{{ fmt.currency(totals.gasto) }}</div>
       </div>
-      <div class="kpi-card" :class="balance >= 0 ? 'kpi-positive' : 'kpi-negative'">
-        <div class="kpi-label">Balance</div>
-        <div class="kpi-value">{{ fmt.currency(balance) }}</div>
+      <div
+        class="bg-white rounded-xl p-5 shadow-sm border-l-4"
+        :class="balance >= 0 ? 'border-l-emerald-500' : 'border-l-red-500'"
+      >
+        <div class="text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 font-semibold mb-2">Balance</div>
+        <div class="text-[1.45rem] font-bold" :class="balance >= 0 ? 'text-emerald-500' : 'text-red-500'">
+          {{ fmt.currency(balance) }}
+        </div>
       </div>
-      <div class="kpi-card kpi-savings">
-        <div class="kpi-label">Ahorro + Inversión</div>
-        <div class="kpi-value">{{ fmt.currency(totals.ahorro + totals.inversion) }}</div>
+      <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-l-violet-500">
+        <div class="text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 font-semibold mb-2">Ahorro + Inversión</div>
+        <div class="text-[1.45rem] font-bold text-violet-500">{{ fmt.currency(totals.ahorro + totals.inversion) }}</div>
       </div>
     </div>
 
     <!-- Gráficas -->
-    <div class="charts-grid">
-      <div class="card chart-card">
-        <h3>Ingresos vs Gastos — {{ selYear }}</h3>
+    <div class="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-4 mb-6">
+      <div class="bg-white rounded-xl shadow-sm overflow-hidden p-5">
+        <h3 class="text-[0.85rem] uppercase tracking-[0.05em] text-slate-500 font-semibold mb-4">
+          Ingresos vs Gastos — {{ selYear }}
+        </h3>
         <canvas ref="barChartRef"></canvas>
       </div>
-      <div class="card chart-card">
-        <h3>Gastos por Categoría — {{ MONTHS[selMonth - 1] }}</h3>
+      <div class="bg-white rounded-xl shadow-sm overflow-hidden p-5">
+        <h3 class="text-[0.85rem] uppercase tracking-[0.05em] text-slate-500 font-semibold mb-4">
+          Gastos por Categoría — {{ MONTHS[selMonth - 1] }}
+        </h3>
         <canvas v-if="Object.keys(gastosByCat).length > 0" ref="doughnutChartRef"></canvas>
-        <p v-else class="empty-msg">Sin gastos registrados este mes</p>
+        <p v-else class="py-10 px-6 text-center text-slate-500 text-sm">Sin gastos registrados este mes</p>
       </div>
     </div>
 
     <!-- Últimos movimientos -->
-    <div class="card">
-      <div class="card-header">
+    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-slate-200 font-semibold text-sm bg-slate-50">
         <span>Últimos movimientos del mes</span>
         <RouterLink to="/movimientos" class="btn btn-sm btn-primary">Ver todos</RouterLink>
       </div>
-      <p v-if="recent.length === 0" class="empty-msg">
+      <p v-if="recent.length === 0" class="py-10 px-6 text-center text-slate-500 text-sm">
         Sin movimientos este mes.
         <RouterLink to="/movimientos">Añadir uno</RouterLink>.
       </p>
-      <table v-else class="table">
+      <table v-else class="w-full border-collapse text-sm">
         <thead>
-          <tr><th>Fecha</th><th>Tipo</th><th>Concepto</th><th>Importe</th></tr>
+          <tr>
+            <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Fecha</th>
+            <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Tipo</th>
+            <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Concepto</th>
+            <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Importe</th>
+          </tr>
         </thead>
         <tbody>
-          <tr v-for="tx in recent" :key="tx.id">
-            <td>{{ fmt.date(tx.date) }}</td>
-            <td>
+          <tr v-for="tx in recent" :key="tx.id" class="hover:bg-slate-50">
+            <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">{{ fmt.date(tx.date) }}</td>
+            <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">
               <span class="badge" :style="{ background: TYPES[tx.type]?.color }">
                 {{ TYPES[tx.type]?.label }}
               </span>
             </td>
-            <td>{{ tx.concept }}</td>
-            <td :class="tx.type === 'ingreso' ? 'text-success' : 'text-danger'" class="fw-bold">
+            <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">{{ tx.concept }}</td>
+            <td
+              class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0 font-bold"
+              :class="tx.type === 'ingreso' ? 'text-emerald-500' : 'text-red-500'"
+            >
               {{ fmt.currency(tx.amount) }}
             </td>
           </tr>
@@ -220,7 +238,6 @@ function drawCharts() {
   }
 }
 
-// Recargar y redibujar cuando cambie el período
 watch([selYear, selMonth], async () => {
   await loadData()
   await nextTick()

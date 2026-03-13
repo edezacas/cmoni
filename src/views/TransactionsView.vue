@@ -1,13 +1,14 @@
 <template>
   <div>
-    <div class="page-header">
-      <h1>Movimientos</h1>
+    <!-- Cabecera -->
+    <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
+      <h1 class="text-[1.55rem] font-bold tracking-tight">Movimientos</h1>
       <button class="btn btn-primary" @click="openNew">+ Añadir</button>
     </div>
 
     <!-- Filtros -->
-    <div class="card filters-card">
-      <div class="filters-grid">
+    <div class="bg-white rounded-xl shadow-sm overflow-hidden px-5 py-4 mb-4">
+      <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-[2fr_repeat(4,1fr)] gap-3 items-end">
         <input v-model="filters.text" type="search" placeholder="Buscar por concepto…" class="input">
         <select v-model="filters.type" class="input">
           <option value="">Todos los tipos</option>
@@ -29,60 +30,68 @@
     </div>
 
     <!-- Tabla -->
-    <div class="card">
-      <div class="card-header">
+    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-slate-200 font-semibold text-sm bg-slate-50">
         <span>{{ filteredTx.length }} movimiento{{ filteredTx.length !== 1 ? 's' : '' }}</span>
       </div>
-      <p v-if="filteredTx.length === 0" class="empty-msg">
+      <p v-if="filteredTx.length === 0" class="py-10 px-6 text-center text-slate-500 text-sm">
         No hay movimientos con los filtros seleccionados.
       </p>
-      <div v-else style="overflow-x:auto">
-        <table class="table">
+      <div v-else class="overflow-x-auto">
+        <table class="w-full border-collapse text-sm">
           <thead>
             <tr>
-              <th class="sortable" @click="toggleSort('date')">
-                Fecha{{ sortIndicator('date') }}
-              </th>
-              <th>Tipo</th>
-              <th>Categoría</th>
-              <th class="sortable" @click="toggleSort('concept')">
-                Concepto{{ sortIndicator('concept') }}
-              </th>
-              <th class="sortable" @click="toggleSort('amount')">
-                Importe{{ sortIndicator('amount') }}
-              </th>
-              <th>Periodicidad</th>
-              <th>Banco</th>
-              <th>Acciones</th>
+              <th
+                class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap cursor-pointer select-none hover:text-indigo-500"
+                @click="toggleSort('date')"
+              >Fecha{{ sortIndicator('date') }}</th>
+              <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Tipo</th>
+              <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Categoría</th>
+              <th
+                class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap cursor-pointer select-none hover:text-indigo-500"
+                @click="toggleSort('concept')"
+              >Concepto{{ sortIndicator('concept') }}</th>
+              <th
+                class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap cursor-pointer select-none hover:text-indigo-500"
+                @click="toggleSort('amount')"
+              >Importe{{ sortIndicator('amount') }}</th>
+              <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Periodicidad</th>
+              <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Banco</th>
+              <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Acciones</th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="tx in filteredTx" :key="tx.id">
-              <td>{{ fmt.date(tx.date) }}</td>
-              <td>
+            <tr v-for="tx in filteredTx" :key="tx.id" class="hover:bg-slate-50">
+              <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ fmt.date(tx.date) }}</td>
+              <td class="px-4 py-3 border-b border-slate-200 align-middle">
                 <span class="badge" :style="{ background: TYPES[tx.type]?.color }">
                   {{ TYPES[tx.type]?.label || tx.type }}
                 </span>
               </td>
-              <td>{{ catsMap[tx.categoryId]?.name || '—' }}</td>
-              <td>{{ tx.concept }}</td>
+              <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ catsMap[tx.categoryId]?.name || '—' }}</td>
+              <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ tx.concept }}</td>
               <td
-                :class="tx.type === 'ingreso' ? 'text-success' : 'text-danger'"
-                class="fw-bold"
-              >
-                {{ fmt.currency(tx.amount) }}
+                class="px-4 py-3 border-b border-slate-200 align-middle font-bold"
+                :class="tx.type === 'ingreso' ? 'text-emerald-500' : 'text-red-500'"
+              >{{ fmt.currency(tx.amount) }}</td>
+              <td class="px-4 py-3 border-b border-slate-200 align-middle">
+                <span class="tag">{{ PERIODICITIES[tx.periodicity] }}</span>
               </td>
-              <td><span class="tag">{{ PERIODICITIES[tx.periodicity] }}</span></td>
-              <td>
+              <td class="px-4 py-3 border-b border-slate-200 align-middle">
                 <template v-if="banksMap[tx.bankId]">
-                  <span class="bank-dot" :style="{ background: banksMap[tx.bankId].color }"></span>
+                  <span
+                    class="inline-block w-2 h-2 rounded-full align-middle mr-1"
+                    :style="{ background: banksMap[tx.bankId].color }"
+                  ></span>
                   {{ banksMap[tx.bankId].name }}
                 </template>
                 <template v-else>—</template>
               </td>
-              <td class="actions">
-                <button class="btn btn-sm btn-secondary" title="Editar" @click="openEdit(tx)">✏️</button>
-                <button class="btn btn-sm btn-danger"    title="Eliminar" @click="deleteTx(tx)">🗑️</button>
+              <td class="px-4 py-3 border-b border-slate-200 align-middle">
+                <div class="flex gap-1.5">
+                  <button class="btn btn-sm btn-secondary" title="Editar" @click="openEdit(tx)">✏️</button>
+                  <button class="btn btn-sm btn-danger"    title="Eliminar" @click="deleteTx(tx)">🗑️</button>
+                </div>
               </td>
             </tr>
           </tbody>

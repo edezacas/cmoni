@@ -1,22 +1,35 @@
 <template>
   <div>
-    <div class="page-header">
-      <h1>Bancos</h1>
+    <!-- Cabecera -->
+    <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
+      <h1 class="text-[1.55rem] font-bold tracking-tight">Bancos</h1>
       <button class="btn btn-primary" @click="openNew">+ Añadir banco</button>
     </div>
 
-    <p v-if="banks.length === 0" class="empty-msg">No hay bancos configurados. Añade el primero.</p>
+    <p v-if="banks.length === 0" class="py-10 px-6 text-center text-slate-500 text-sm">
+      No hay bancos configurados. Añade el primero.
+    </p>
 
-    <div v-else class="card-grid">
-      <div v-for="bank in banks" :key="bank.id" class="bank-card">
-        <div class="bank-avatar" :style="{ background: bank.color }">
+    <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4">
+      <div
+        v-for="bank in banks"
+        :key="bank.id"
+        class="bg-white rounded-xl shadow-sm flex items-center gap-4 p-[1.1rem_1.25rem] border border-slate-200 transition-shadow hover:shadow-md"
+      >
+        <div
+          class="w-[42px] h-[42px] rounded-full flex items-center justify-center shrink-0
+                 text-[0.8rem] font-black text-white tracking-tight"
+          :style="{ background: bank.color }"
+        >
           {{ bank.name.slice(0, 2).toUpperCase() }}
         </div>
-        <div class="bank-card-body">
-          <h3>{{ bank.name }}</h3>
-          <p>{{ txByBank[bank.id] || 0 }} movimiento{{ txByBank[bank.id] !== 1 ? 's' : '' }}</p>
+        <div class="flex-1 min-w-0">
+          <h3 class="text-[0.95rem] font-bold">{{ bank.name }}</h3>
+          <p class="text-[0.78rem] text-slate-500 mt-0.5">
+            {{ txByBank[bank.id] || 0 }} movimiento{{ txByBank[bank.id] !== 1 ? 's' : '' }}
+          </p>
         </div>
-        <div class="bank-card-actions">
+        <div class="flex gap-1.5 shrink-0">
           <button class="btn btn-sm btn-secondary" title="Editar"   @click="openEdit(bank)">✏️</button>
           <button
             class="btn btn-sm btn-danger"
@@ -34,19 +47,19 @@
       :title="editingBank ? 'Editar banco' : 'Nuevo banco'"
       @close="closeModal"
     >
-      <form class="form" @submit.prevent="saveBank">
-        <div class="form-group">
-          <label>Nombre *</label>
+      <form class="flex flex-col gap-4" @submit.prevent="saveBank">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-sm font-semibold text-slate-800">Nombre *</label>
           <input v-model="form.name" type="text" class="input" required placeholder="Ej: Santander, N26…">
         </div>
-        <div class="form-group">
-          <label>Color identificativo</label>
-          <div style="display:flex;gap:.75rem;align-items:center">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-sm font-semibold text-slate-800">Color identificativo</label>
+          <div class="flex gap-3 items-center">
             <input v-model="form.color" type="color" class="input input-color">
-            <small class="text-muted">Se muestra junto al nombre en los movimientos</small>
+            <small class="text-slate-500 text-xs">Se muestra junto al nombre en los movimientos</small>
           </div>
         </div>
-        <div class="form-actions">
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-200 mt-1">
           <button type="button" class="btn btn-secondary" @click="closeModal">Cancelar</button>
           <button type="submit" class="btn btn-primary">
             {{ editingBank ? 'Guardar cambios' : 'Añadir banco' }}
