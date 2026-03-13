@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
+import vue from '@vitejs/plugin-vue';
 
 export default defineConfig({
-  // Rutas relativas en el build → funciona abierto desde file:// o desde subdirectorios
   base: './',
+  plugins: [vue()],
 });

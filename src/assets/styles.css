@@ -46,6 +46,9 @@ body {
 a { color: var(--primary); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
+/* ── LAYOUT WRAPPER (Vue root) ────────────────────────────────────────────── */
+.layout { display: flex; min-height: 100vh; }
+
 /* ── SIDEBAR ──────────────────────────────────────────────────────────────── */
 .sidebar {
   position: fixed;
@@ -353,6 +356,11 @@ textarea.input { resize: vertical; min-height: 70px; }
 }
 
 /* ── MODAL ────────────────────────────────────────────────────────────────── */
+/* El modal se monta/desmonta con v-if — la animación usa @keyframes */
+@keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modalIn   { from { opacity: 0; transform: translateY(12px) scale(.98); }
+                       to   { opacity: 1; transform: translateY(0)    scale(1);   } }
+
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -362,11 +370,8 @@ textarea.input { resize: vertical; min-height: 70px; }
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .2s ease;
+  animation: overlayIn .2s ease;
 }
-.modal-overlay.active { opacity: 1; pointer-events: all; }
 
 .modal {
   background: var(--surface);
@@ -375,10 +380,8 @@ textarea.input { resize: vertical; min-height: 70px; }
   width: min(580px, 100%);
   max-height: 90vh;
   overflow-y: auto;
-  transform: translateY(12px) scale(.98);
-  transition: transform .2s ease;
+  animation: modalIn .2s ease;
 }
-.modal-overlay.active .modal { transform: translateY(0) scale(1); }
 
 .modal-header {
   display: flex;
@@ -424,13 +427,13 @@ textarea.input { resize: vertical; min-height: 70px; }
   font-weight: 500;
   color: #fff;
   box-shadow: var(--shadow-lg);
-  opacity: 0;
-  transform: translateX(100%);
-  transition: opacity .25s ease, transform .25s ease;
   max-width: 320px;
   pointer-events: all;
+  cursor: pointer;
 }
-.toast.show { opacity: 1; transform: translateX(0); }
+/* Vue TransitionGroup 'toast' */
+.toast-enter-active, .toast-leave-active { transition: opacity .25s ease, transform .25s ease; }
+.toast-enter-from, .toast-leave-to       { opacity: 0; transform: translateX(100%); }
 .toast-success { background: var(--success); }
 .toast-error   { background: var(--danger);  }
 .toast-info    { background: var(--primary); }

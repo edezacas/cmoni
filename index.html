@@ -4,76 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>cMoni</title>
-  <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body>
-
-  <!-- ── SIDEBAR ─────────────────────────────────────────────────────────── -->
-  <nav class="sidebar" id="sidebar">
-    <div class="sidebar-header">
-      <span class="logo">💰</span>
-      <span class="logo-text">cMoni</span>
-    </div>
-    <ul class="nav-links">
-      <li>
-        <a href="#/" class="nav-link" data-route="/">
-          <span class="nav-icon">📊</span><span>Resumen</span>
-        </a>
-      </li>
-      <li>
-        <a href="#/movimientos" class="nav-link" data-route="/movimientos">
-          <span class="nav-icon">📋</span><span>Movimientos</span>
-        </a>
-      </li>
-      <li>
-        <a href="#/bancos" class="nav-link" data-route="/bancos">
-          <span class="nav-icon">🏦</span><span>Bancos</span>
-        </a>
-      </li>
-      <li>
-        <a href="#/categorias" class="nav-link" data-route="/categorias">
-          <span class="nav-icon">🏷️</span><span>Categorías</span>
-        </a>
-      </li>
-    </ul>
-    <div class="sidebar-footer">
-      <button class="btn btn-sm btn-secondary" id="exportBtn">📤 Exportar</button>
-      <label class="btn btn-sm btn-secondary" style="cursor:pointer">
-        📥 Importar
-        <input type="file" id="importFile" accept=".json" style="display:none">
-      </label>
-    </div>
-  </nav>
-
-  <!-- Overlay oscuro en móvil cuando el sidebar está abierto -->
-  <div class="overlay" id="overlay"></div>
-
-  <!-- ── HEADER MÓVIL ───────────────────────────────────────────────────── -->
-  <header class="mobile-header">
-    <button class="hamburger" id="hamburger" aria-label="Menú">☰</button>
-    <h1>cMoni</h1>
-  </header>
-
-  <!-- ── CONTENIDO PRINCIPAL ───────────────────────────────────────────── -->
-  <main id="app" class="main-content">
-    <div class="loading">Iniciando aplicación…</div>
-  </main>
-
-  <!-- ── MODAL GENÉRICO ────────────────────────────────────────────────── -->
-  <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true">
-    <div class="modal" id="modal">
-      <div class="modal-header">
-        <h2 id="modalTitle">—</h2>
-        <button class="modal-close" id="modalClose" aria-label="Cerrar">✕</button>
-      </div>
-      <div class="modal-body" id="modalBody"></div>
-    </div>
-  </div>
-
-  <!-- ── NOTIFICACIONES TOAST ───────────────────────────────────────────── -->
-  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
-
-  <!-- Punto de entrada de la SPA (ES module, siempre diferido) -->
-  <script type="module" src="js/app.js"></script>
+  <div id="app"></div>
+  <script type="module" src="/src/main.js"></script>
 </body>
 </html>
