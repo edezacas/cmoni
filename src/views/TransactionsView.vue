@@ -156,9 +156,8 @@ const filters = reactive({
 const banksMap = computed(() => Object.fromEntries(banks.value.map((b) => [b.id, b])))
 
 const availableYears = computed(() => {
-  const years = new Set(transactions.value.map((tx) => new Date(tx.date).getFullYear()))
-  years.add(new Date().getFullYear())
-  return [...years].sort((a, b) => b - a)
+  const end = now.getFullYear() + 5
+  return Array.from({ length: end - 2026 + 1 }, (_, i) => 2026 + i)
 })
 const catsMap  = computed(() => Object.fromEntries(categories.value.map((c) => [c.id, c])))
 

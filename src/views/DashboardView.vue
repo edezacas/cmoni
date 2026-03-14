@@ -116,7 +116,10 @@ const doughnutChartRef = ref(null)
 let barChart      = null
 let doughnutChart = null
 
-const yearOptions = computed(() => [selYear.value - 1, selYear.value, selYear.value + 1])
+const yearOptions = computed(() => {
+  const end = now.getFullYear() + 5
+  return Array.from({ length: end - 2026 + 1 }, (_, i) => 2026 + i)
+})
 
 const catsMap = computed(() =>
   Object.fromEntries(categories.value.map((c) => [c.id, c]))
