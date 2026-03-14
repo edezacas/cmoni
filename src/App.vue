@@ -104,22 +104,27 @@ const { user, loading, isAuthenticated, isSuperAdmin, activeRole, signOut } = us
 
 const sidebarOpen = ref(false)
 
-const BASE_LINKS = [
+const USER_LINKS = [
   { to: '/',            icon: '📊', label: 'Resumen'     },
   { to: '/movimientos', icon: '📋', label: 'Movimientos' },
   { to: '/bancos',      icon: '🏦', label: 'Bancos'      },
   { to: '/categorias',  icon: '🏷️', label: 'Categorías' },
 ]
 
-const navLinks = computed(() => {
-  const links = [...BASE_LINKS]
-  if (isSuperAdmin.value) links.push({ to: '/admin', icon: '⚙️', label: 'Admin' })
-  return links
-})
+const ADMIN_LINKS = [
+  { to: '/admin', icon: '⚙️', label: 'Admin' },
+]
 
-// Redirect away from /admin when the active role changes to non-superadmin
+const navLinks = computed(() =>
+  isSuperAdmin.value ? ADMIN_LINKS : USER_LINKS
+)
+
+// Keep the current route consistent with the active role
 watch(activeRole, (role) => {
-  if (role !== 'superadmin' && router.currentRoute.value.path === '/admin') {
+  const path = router.currentRoute.value.path
+  if (role === 'superadmin' && path !== '/admin') {
+    router.push('/admin')
+  } else if (role !== 'superadmin' && path === '/admin') {
     router.push('/')
   }
 })
