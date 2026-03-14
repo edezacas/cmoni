@@ -76,7 +76,8 @@ create table public.concepts (
   user_id     uuid         not null references auth.users(id) on delete cascade,
   category_id bigint       not null references public.categories(id) on delete cascade,
   name        text         not null,
-  created_at  timestamptz  not null default now()
+  created_at  timestamptz  not null default now(),
+  constraint concepts_user_name_unique unique (user_id, name)
 );
 
 alter table public.concepts enable row level security;
