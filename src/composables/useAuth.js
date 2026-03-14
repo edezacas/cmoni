@@ -36,34 +36,28 @@ function clearProfile() {
 }
 
 // ── Bootstrap: restore session on page load ───────────────────────────────────
-// sessionReady resolves once after the initial getSession() + loadProfile().
-// The router awaits this instead of calling getSession() itself — that single
-// call here is the only one ever made, eliminating Web Lock contention.
+// sessionReady resolves as soon as INITIAL_SESSION fires (reads localStorage,
+// no network). We never call getSession() directly — that API uses Web Locks
+// and can hang indefinitely on reload if another tab holds the lock.
 let _resolveReady
 const sessionReady = new Promise((resolve) => { _resolveReady = resolve })
 
-supabase.auth.getSession()
-  .then(async ({ data }) => {
-    const u = data.session?.user ?? null
-    user.value = u
-    if (u) await loadProfile(u.id).catch(() => {})
-  })
-  .catch(() => {})
-  .finally(() => {
-    loading.value = false
-    _resolveReady()
-  })
-
-// Keep state in sync with auth changes (login / logout / token refresh).
-// Only synchronous state updates here; loadProfile is awaited but does not
-// block or interact with the sessionReady promise.
-supabase.auth.onAuthStateChange(async (event, session) => {
+supabase.auth.onAuthStateChange((event, session) => {
   const u = session?.user ?? null
   user.value = u
+
   if (u) {
-    await loadProfile(u.id).catch(() => {})
+    // Fire-and-forget: runs after the callback returns so the lock is free.
+    // activeRole updates reactively once the query completes.
+    loadProfile(u.id).catch(() => {})
   } else {
     clearProfile()
+  }
+
+  // Resolve on INITIAL_SESSION only; subsequent events are no-ops here.
+  if (loading.value) {
+    loading.value = false
+    _resolveReady()
   }
 })
 
