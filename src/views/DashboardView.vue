@@ -5,6 +5,7 @@
       <h1 class="text-[1.55rem] font-bold tracking-tight">Resumen</h1>
       <div class="flex gap-2 items-center">
         <select v-model="selMonth" class="input input-sm">
+          <option :value="0">Todos los meses</option>
           <option v-for="(m, i) in MONTHS" :key="i" :value="i + 1">{{ m }}</option>
         </select>
         <select v-model="selYear" class="input input-sm">
@@ -54,17 +55,17 @@
       </div>
       <div class="bg-white rounded-xl shadow-sm overflow-hidden p-5">
         <h3 class="text-[0.85rem] uppercase tracking-[0.05em] text-slate-500 font-semibold mb-4">
-          Gastos por Categoría — {{ MONTHS[selMonth - 1] }}
+          Gastos por Categoría — {{ periodLabel }}
         </h3>
         <canvas v-if="Object.keys(gastosByCat).length > 0" ref="doughnutChartRef"></canvas>
-        <p v-else class="py-10 px-6 text-center text-slate-500 text-sm">Sin gastos registrados este mes</p>
+        <p v-else class="py-10 px-6 text-center text-slate-500 text-sm">Sin gastos registrados{{ selMonth === 0 ? ' este año' : ' este mes' }}</p>
       </div>
     </div>
 
     <!-- Totales por banco -->
     <div v-if="totalsByBank.length > 0" class="bg-white rounded-xl shadow-sm overflow-hidden mb-6">
       <div class="px-5 py-3 border-b border-slate-200 font-semibold text-sm bg-slate-50">
-        Movimientos por banco — {{ MONTHS[selMonth - 1] }} {{ selYear }}
+        Movimientos por banco — {{ periodLabel }} {{ selYear }}
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
         <div
@@ -96,11 +97,11 @@
     <!-- Últimos movimientos -->
     <div class="bg-white rounded-xl shadow-sm overflow-hidden">
       <div class="flex items-center justify-between px-5 py-3 border-b border-slate-200 font-semibold text-sm bg-slate-50">
-        <span>Movimientos del mes — {{ MONTHS[selMonth - 1] }} {{ selYear }}</span>
+        <span>Movimientos — {{ periodLabel }} {{ selYear }}</span>
         <RouterLink :to="{ path: '/movimientos', query: { month: selMonth, year: selYear } }" class="btn btn-sm btn-primary">Gestionar</RouterLink>
       </div>
       <p v-if="recent.length === 0" class="py-10 px-6 text-center text-slate-500 text-sm">
-        Sin movimientos este mes.
+        Sin movimientos{{ selMonth === 0 ? ' este año' : ' este mes' }}.
         <RouterLink :to="{ path: '/movimientos', query: { month: selMonth, year: selYear } }">Añadir uno</RouterLink>.
       </p>
       <table v-else class="w-full border-collapse text-sm">
@@ -164,10 +165,15 @@ const catsMap = computed(() =>
   Object.fromEntries(categories.value.map((c) => [c.id, c]))
 )
 
+const periodLabel = computed(() =>
+  selMonth.value === 0 ? 'Todo el año' : MONTHS[selMonth.value - 1]
+)
+
 const monthTx = computed(() =>
   allTx.value.filter((tx) => {
     const d = new Date(tx.date)
-    return d.getFullYear() === selYear.value && d.getMonth() + 1 === selMonth.value
+    if (d.getFullYear() !== selYear.value) return false
+    return selMonth.value === 0 || d.getMonth() + 1 === selMonth.value
   })
 )
 
