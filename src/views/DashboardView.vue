@@ -59,11 +59,11 @@
     <div class="bg-white rounded-xl shadow-sm overflow-hidden">
       <div class="flex items-center justify-between px-5 py-3 border-b border-slate-200 font-semibold text-sm bg-slate-50">
         <span>Últimos movimientos del mes</span>
-        <RouterLink to="/movimientos" class="btn btn-sm btn-primary">Ver todos</RouterLink>
+        <RouterLink :to="{ path: '/movimientos', query: { month: selMonth, year: selYear } }" class="btn btn-sm btn-primary">Ver todos</RouterLink>
       </div>
       <p v-if="recent.length === 0" class="py-10 px-6 text-center text-slate-500 text-sm">
         Sin movimientos este mes.
-        <RouterLink to="/movimientos">Añadir uno</RouterLink>.
+        <RouterLink :to="{ path: '/movimientos', query: { month: selMonth, year: selYear } }">Añadir uno</RouterLink>.
       </p>
       <table v-else class="w-full border-collapse text-sm">
         <thead>

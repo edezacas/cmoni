@@ -126,6 +126,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useRoute }        from 'vue-router'
 import { db }              from '../db.js'
 import { TYPES, PERIODICITIES, MONTHS } from '../constants.js'
 import { fmt }             from '../utils.js'
@@ -134,6 +135,7 @@ import AppModal            from '../components/AppModal.vue'
 import TransactionForm     from '../components/TransactionForm.vue'
 
 const toast = useToast()
+const route = useRoute()
 
 const transactions = ref([])
 const banks        = ref([])
@@ -147,8 +149,8 @@ const sortDir   = ref(-1)
 const now = new Date()
 const filters = reactive({
   text: '', type: '', categoryId: '', bankId: '', periodicity: '',
-  month: now.getMonth() + 1,
-  year: now.getFullYear(),
+  month: route.query.month ? Number(route.query.month) : now.getMonth() + 1,
+  year:  route.query.year  ? Number(route.query.year)  : now.getFullYear(),
 })
 
 const banksMap = computed(() => Object.fromEntries(banks.value.map((b) => [b.id, b])))
