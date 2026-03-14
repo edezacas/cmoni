@@ -246,7 +246,7 @@ function drawCharts() {
 
   if (barChartRef.value) {
     barChart = new Chart(barChartRef.value, {
-      type: 'bar',
+      type: 'line',
       data: {
         labels: MONTHS.map((m) => m.slice(0, 3)),
         datasets: [
@@ -256,7 +256,10 @@ function drawCharts() {
             backgroundColor: '#10b98126',
             borderColor: '#10b981',
             borderWidth: 2,
-            borderRadius: 4,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            tension: 0.3,
+            fill: true,
           },
           {
             label: 'Gastos',
@@ -264,7 +267,10 @@ function drawCharts() {
             backgroundColor: '#ef444426',
             borderColor: '#ef4444',
             borderWidth: 2,
-            borderRadius: 4,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            tension: 0.3,
+            fill: true,
           },
         ],
       },
