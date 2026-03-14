@@ -93,3 +93,8 @@ alter table public.transactions
   add column concept_id bigint references public.concepts(id) on delete set null;
 
 alter table public.transactions alter column concept drop not null;
+
+-- Add periodicity_multiplier (run this migration on existing DB)
+alter table public.transactions
+  add column periodicity_multiplier integer not null default 1
+  constraint transactions_periodicity_multiplier_check check (periodicity_multiplier >= 1);

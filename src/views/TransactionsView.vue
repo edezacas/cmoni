@@ -83,7 +83,9 @@
                 :class="tx.type === 'ingreso' ? 'text-emerald-500' : 'text-red-500'"
               >{{ fmt.currency(tx.amount) }}</td>
               <td class="px-4 py-3 border-b border-slate-200 align-middle">
-                <span class="tag">{{ PERIODICITIES[tx.periodicity] }}</span>
+                <span class="tag">
+                  {{ PERIODICITIES[tx.periodicity] }}{{ tx.periodicityMultiplier > 1 ? ` x${tx.periodicityMultiplier}` : '' }}
+                </span>
               </td>
               <td class="px-4 py-3 border-b border-slate-200 align-middle">
                 <template v-if="banksMap[tx.bankId]">

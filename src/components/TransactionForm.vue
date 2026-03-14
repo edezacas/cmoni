@@ -38,9 +38,19 @@
       </div>
       <div class="flex flex-col gap-1.5">
         <label class="text-sm font-semibold text-slate-800">Periodicidad *</label>
-        <select v-model="form.periodicity" class="input" required>
-          <option v-for="(v, k) in PERIODICITIES" :key="k" :value="k">{{ v }}</option>
-        </select>
+        <div class="flex gap-2">
+          <select v-model="form.periodicity" class="input" required>
+            <option v-for="(v, k) in PERIODICITIES" :key="k" :value="k">{{ v }}</option>
+          </select>
+          <input
+            v-if="form.periodicity !== 'unico'"
+            v-model.number="form.periodicityMultiplier"
+            type="number"
+            class="input w-20 text-center"
+            min="1"
+            title="Multiplicador de periodicidad"
+          >
+        </div>
       </div>
     </div>
 
@@ -87,14 +97,15 @@ const props = defineProps({
 const emit = defineEmits(['submit', 'cancel'])
 
 const form = reactive({
-  type:        props.tx?.type        ?? 'gasto',
-  categoryId:  props.tx?.categoryId  ?? '',
-  conceptId:   props.tx?.conceptId   ?? '',
-  amount:      props.tx?.amount      ?? '',
-  periodicity: props.tx?.periodicity ?? 'mensual',
-  date:        props.tx?.date        ?? todayISO(),
-  bankId:      props.tx?.bankId      ?? null,
-  notes:       props.tx?.notes       ?? '',
+  type:                 props.tx?.type                 ?? 'gasto',
+  categoryId:           props.tx?.categoryId           ?? '',
+  conceptId:            props.tx?.conceptId            ?? '',
+  amount:               props.tx?.amount               ?? '',
+  periodicity:          props.tx?.periodicity          ?? 'mensual',
+  periodicityMultiplier: props.tx?.periodicityMultiplier ?? 1,
+  date:                 props.tx?.date                 ?? todayISO(),
+  bankId:               props.tx?.bankId               ?? null,
+  notes:                props.tx?.notes                ?? '',
 })
 
 const filteredCategories = computed(() =>
@@ -116,14 +127,15 @@ function onTypeChange() {
 
 function handleSubmit() {
   emit('submit', {
-    type:        form.type,
-    categoryId:  form.categoryId ? Number(form.categoryId) : null,
-    conceptId:   form.conceptId  ? Number(form.conceptId)  : null,
-    amount:      Number(form.amount),
-    periodicity: form.periodicity,
-    date:        form.date,
-    bankId:      form.bankId ? Number(form.bankId) : null,
-    notes:       form.notes.trim(),
+    type:                 form.type,
+    categoryId:           form.categoryId ? Number(form.categoryId) : null,
+    conceptId:            form.conceptId  ? Number(form.conceptId)  : null,
+    amount:               Number(form.amount),
+    periodicity:          form.periodicity,
+    periodicityMultiplier: form.periodicity !== 'unico' ? (Number(form.periodicityMultiplier) || 1) : 1,
+    date:                 form.date,
+    bankId:               form.bankId ? Number(form.bankId) : null,
+    notes:                form.notes.trim(),
   })
 }
 </script>
