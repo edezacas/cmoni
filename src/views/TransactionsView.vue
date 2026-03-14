@@ -8,8 +8,16 @@
 
     <!-- Filtros -->
     <div class="bg-white rounded-xl shadow-sm overflow-hidden px-5 py-4 mb-4">
-      <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-[2fr_repeat(4,1fr)] gap-3 items-end">
+      <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-[2fr_repeat(5,1fr)] gap-3 items-end">
         <input v-model="filters.text" type="search" placeholder="Buscar por concepto…" class="input">
+        <select v-model="filters.month" class="input">
+          <option :value="0">Todos los meses</option>
+          <option v-for="(name, i) in MONTHS" :key="i" :value="i + 1">{{ name }}</option>
+        </select>
+        <select v-model="filters.year" class="input">
+          <option :value="0">Todos los años</option>
+          <option v-for="y in availableYears" :key="y" :value="y">{{ y }}</option>
+        </select>
         <select v-model="filters.type" class="input">
           <option value="">Todos los tipos</option>
           <option v-for="(v, k) in TYPES" :key="k" :value="k">{{ v.label }}</option>
@@ -119,7 +127,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { db }              from '../db.js'
-import { TYPES, PERIODICITIES } from '../constants.js'
+import { TYPES, PERIODICITIES, MONTHS } from '../constants.js'
 import { fmt }             from '../utils.js'
 import { useToast }        from '../composables/useToast.js'
 import AppModal            from '../components/AppModal.vue'
@@ -136,11 +144,20 @@ const editingTx    = ref(null)
 const sortField = ref('date')
 const sortDir   = ref(-1)
 
+const now = new Date()
 const filters = reactive({
   text: '', type: '', categoryId: '', bankId: '', periodicity: '',
+  month: now.getMonth() + 1,
+  year: now.getFullYear(),
 })
 
 const banksMap = computed(() => Object.fromEntries(banks.value.map((b) => [b.id, b])))
+
+const availableYears = computed(() => {
+  const years = new Set(transactions.value.map((tx) => new Date(tx.date).getFullYear()))
+  years.add(new Date().getFullYear())
+  return [...years].sort((a, b) => b - a)
+})
 const catsMap  = computed(() => Object.fromEntries(categories.value.map((c) => [c.id, c])))
 
 const filteredTx = computed(() =>
@@ -151,6 +168,11 @@ const filteredTx = computed(() =>
       if (filters.bankId      && tx.bankId      !== Number(filters.bankId))     return false
       if (filters.periodicity && tx.periodicity !== filters.periodicity)        return false
       if (filters.text        && !tx.concept?.toLowerCase().includes(filters.text.toLowerCase())) return false
+      if (filters.month || filters.year) {
+        const d = new Date(tx.date)
+        if (filters.month && d.getMonth() + 1 !== filters.month) return false
+        if (filters.year  && d.getFullYear()  !== filters.year)  return false
+      }
       return true
     })
     .sort((a, b) => {
