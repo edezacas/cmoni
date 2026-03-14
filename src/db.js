@@ -96,6 +96,27 @@ export const db = {
             check(await supabase.from('categories').delete().eq('id', id))
         },
     },
+
+    admin: {
+        async getUsers() {
+            const {data, error} = await supabase
+                .from('profiles')
+                .select('*')
+                .order('created_at')
+            if (error) throw new Error(error.message)
+            return data
+        },
+        async updateUserRoles(id, roles) {
+            check(await supabase.from('profiles').update({roles}).eq('id', id))
+        },
+        async getMetrics() {
+            const [{count: userCount}, {count: txCount}] = await Promise.all([
+                supabase.from('profiles').select('*', {count: 'exact', head: true}),
+                supabase.from('transactions').select('*', {count: 'exact', head: true}),
+            ])
+            return {userCount: userCount ?? 0, txCount: txCount ?? 0}
+        },
+    },
 }
 
 // ── Datos iniciales (se llama tras el primer login) ──────────────────────────

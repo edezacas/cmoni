@@ -37,16 +37,19 @@
           </li>
         </ul>
 
-        <div class="p-4 border-t border-slate-200 flex flex-col gap-2 shrink-0">
-          <p class="text-xs text-slate-500 overflow-hidden text-ellipsis whitespace-nowrap px-0.5 pb-1">
+        <div class="border-t border-slate-200 pt-3 pb-4 flex flex-col gap-2 shrink-0">
+          <p class="text-xs text-slate-500 overflow-hidden text-ellipsis whitespace-nowrap px-4 pb-1">
             {{ user?.email }}
           </p>
+          <RoleSwitcher />
+          <div class="px-4 flex flex-col gap-2">
           <button class="btn btn-sm btn-secondary" @click="handleExport">📤 Exportar</button>
           <label class="btn btn-sm btn-secondary cursor-pointer">
             📥 Importar
             <input type="file" accept=".json" class="hidden" @change="handleImport">
           </label>
           <button class="btn btn-sm btn-danger" @click="handleSignOut">Cerrar sesión</button>
+          </div>
         </div>
       </nav>
 
@@ -87,27 +90,41 @@
 </template>
 
 <script setup>
-import { ref, watch }                        from 'vue'
-import { RouterLink, RouterView, useRouter } from 'vue-router'
-import AppToast                              from './components/AppToast.vue'
-import { useAuth }                           from './composables/useAuth.js'
-import { useToast }                          from './composables/useToast.js'
+import { ref, watch, computed }               from 'vue'
+import { RouterLink, RouterView, useRouter }  from 'vue-router'
+import AppToast                               from './components/AppToast.vue'
+import RoleSwitcher                           from './components/RoleSwitcher.vue'
+import { useAuth }                            from './composables/useAuth.js'
+import { useToast }                           from './composables/useToast.js'
 import { seedInitialData, exportData as dbExport, importData as dbImport } from './db.js'
 
-const router          = useRouter()
-const toast           = useToast()
-const { user, loading, isAuthenticated, signOut } = useAuth()
+const router = useRouter()
+const toast  = useToast()
+const { user, loading, isAuthenticated, isSuperAdmin, activeRole, signOut } = useAuth()
 
 const sidebarOpen = ref(false)
 
-const navLinks = [
+const BASE_LINKS = [
   { to: '/',            icon: '📊', label: 'Resumen'     },
   { to: '/movimientos', icon: '📋', label: 'Movimientos' },
   { to: '/bancos',      icon: '🏦', label: 'Bancos'      },
   { to: '/categorias',  icon: '🏷️', label: 'Categorías' },
 ]
 
-// Sembrar datos iniciales la primera vez que el usuario inicia sesión
+const navLinks = computed(() => {
+  const links = [...BASE_LINKS]
+  if (isSuperAdmin.value) links.push({ to: '/admin', icon: '⚙️', label: 'Admin' })
+  return links
+})
+
+// Redirect away from /admin when the active role changes to non-superadmin
+watch(activeRole, (role) => {
+  if (role !== 'superadmin' && router.currentRoute.value.path === '/admin') {
+    router.push('/')
+  }
+})
+
+// Seed initial data the first time the user logs in
 watch(user, async (newUser) => {
   if (newUser) await seedInitialData().catch(() => {})
 }, { immediate: true })
