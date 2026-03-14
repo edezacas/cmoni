@@ -61,6 +61,38 @@
       </div>
     </div>
 
+    <!-- Totales por banco -->
+    <div v-if="totalsByBank.length > 0" class="bg-white rounded-xl shadow-sm overflow-hidden mb-6">
+      <div class="px-5 py-3 border-b border-slate-200 font-semibold text-sm bg-slate-50">
+        Movimientos por banco — {{ MONTHS[selMonth - 1] }} {{ selYear }}
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
+        <div
+          v-for="entry in totalsByBank"
+          :key="entry.bankId"
+          class="rounded-lg p-4 border border-slate-200"
+        >
+          <div class="flex items-center gap-2 mb-3">
+            <span
+              class="inline-block w-3 h-3 rounded-full flex-shrink-0"
+              :style="{ background: entry.color }"
+            ></span>
+            <span class="text-[0.8rem] uppercase tracking-[0.06em] text-slate-600 font-bold truncate">{{ entry.name }}</span>
+          </div>
+          <div class="flex gap-4">
+            <div v-if="entry.ingreso > 0">
+              <div class="text-[0.68rem] uppercase tracking-[0.06em] text-slate-400 font-semibold mb-0.5">Ingresos</div>
+              <div class="text-[1rem] font-bold text-emerald-500">{{ fmt.currency(entry.ingreso) }}</div>
+            </div>
+            <div v-if="entry.gasto > 0">
+              <div class="text-[0.68rem] uppercase tracking-[0.06em] text-slate-400 font-semibold mb-0.5">Gastos</div>
+              <div class="text-[1rem] font-bold text-red-500">{{ fmt.currency(entry.gasto) }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Últimos movimientos -->
     <div class="bg-white rounded-xl shadow-sm overflow-hidden">
       <div class="flex items-center justify-between px-5 py-3 border-b border-slate-200 font-semibold text-sm bg-slate-50">
@@ -116,6 +148,7 @@ const selMonth = ref(now.getMonth() + 1)
 
 const allTx      = ref([])
 const categories = ref([])
+const banks      = ref([])
 
 const barChartRef      = ref(null)
 const doughnutChartRef = ref(null)
@@ -179,10 +212,29 @@ const recent = computed(() =>
   [...monthTx.value].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5)
 )
 
+const banksMap = computed(() =>
+  Object.fromEntries(banks.value.map((b) => [b.id, b]))
+)
+
+const totalsByBank = computed(() => {
+  const acc = {}
+  monthTx.value.forEach((tx) => {
+    const key = tx.bankId ?? '__none__'
+    if (!acc[key]) {
+      const bank = banksMap.value[tx.bankId]
+      acc[key] = { bankId: key, name: bank?.name ?? 'Sin banco', color: bank?.color ?? '#94a3b8', ingreso: 0, gasto: 0 }
+    }
+    if (tx.type === 'ingreso') acc[key].ingreso += tx.amount || 0
+    else if (tx.type === 'gasto') acc[key].gasto += tx.amount || 0
+  })
+  return Object.values(acc).sort((a, b) => (b.ingreso + b.gasto) - (a.ingreso + a.gasto))
+})
+
 async function loadData() {
-  ;[allTx.value, categories.value] = await Promise.all([
+  ;[allTx.value, categories.value, banks.value] = await Promise.all([
     db.transactions.getAll(),
     db.categories.getAll(),
+    db.banks.getAll(),
   ])
 }
 
