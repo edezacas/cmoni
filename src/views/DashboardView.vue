@@ -36,15 +36,9 @@
         <div class="text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 font-semibold mb-2">Ahorro + Inversión</div>
         <div class="text-[1.45rem] font-bold text-violet-500">{{ fmt.currency(totals.ahorro + totals.inversion) }}</div>
       </div>
-      <div
-        class="bg-white rounded-xl p-5 shadow-sm border-l-4"
-        class="border-l-blue-500"
-      >
+      <div class="bg-white rounded-xl p-5 shadow-sm border-l-4 border-l-blue-500">
         <div class="text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 font-semibold mb-2">Neto</div>
-        <div
-          class="text-[1.45rem] font-bold"
-          :class="neto === 0 ? 'text-emerald-500' : neto > 0 ? 'text-amber-500' : 'text-red-500'"
-        >
+        <div class="text-[1.45rem] font-bold text-blue-500">
           {{ fmt.currency(neto) }}
         </div>
       </div>
