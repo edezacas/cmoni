@@ -54,7 +54,8 @@
               <button
                 class="btn btn-sm"
                 :class="hasSuperadmin(u) ? 'btn-danger' : 'btn-secondary'"
-                :disabled="saving === u.id"
+                :disabled="saving === u.id || u.id === user?.id"
+                :title="u.id === user?.id ? 'No puedes modificar tu propio rol' : ''"
                 @click="toggleSuperadmin(u)"
               >
                 {{ hasSuperadmin(u) ? 'Quitar admin' : 'Hacer admin' }}
@@ -72,8 +73,10 @@ import { ref, onMounted } from 'vue'
 import { db }             from '../db.js'
 import { fmt }            from '../utils.js'
 import { useToast }       from '../composables/useToast.js'
+import { useAuth }        from '../composables/useAuth.js'
 
 const toast       = useToast()
+const { user }    = useAuth()
 const users       = ref([])
 const metrics     = ref({ userCount: 0, txCount: 0 })
 const loadingData = ref(true)
@@ -99,6 +102,7 @@ function hasSuperadmin(u) {
 }
 
 async function toggleSuperadmin(u) {
+  if (u.id === user.value?.id) return
   saving.value = u.id
   try {
     const newRoles = hasSuperadmin(u)
