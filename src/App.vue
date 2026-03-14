@@ -12,7 +12,7 @@
 
       <!-- Sidebar -->
       <nav
-        class="fixed top-0 left-0 w-60 h-screen bg-white border-r border-slate-200
+        class="fixed top-0 left-0 w-60 h-[100dvh] bg-white border-r border-slate-200
                flex flex-col z-[200] shadow-md transition-transform duration-[250ms]"
         :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'"
       >
@@ -37,7 +37,7 @@
           </li>
         </ul>
 
-        <div class="p-4 border-t border-slate-200 flex flex-col gap-2">
+        <div class="p-4 border-t border-slate-200 flex flex-col gap-2 shrink-0">
           <p class="text-xs text-slate-500 overflow-hidden text-ellipsis whitespace-nowrap px-0.5 pb-1">
             {{ user?.email }}
           </p>
