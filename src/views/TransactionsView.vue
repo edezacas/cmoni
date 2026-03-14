@@ -77,7 +77,7 @@
                 </span>
               </td>
               <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ catsMap[tx.categoryId]?.name || '—' }}</td>
-              <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ conceptsMap[tx.conceptId] ?? tx.concept ?? '—' }}</td>
+              <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ conceptsMap[tx.conceptId] ?? '—' }}</td>
               <td
                 class="px-4 py-3 border-b border-slate-200 align-middle font-bold"
                 :class="tx.type === 'ingreso' ? 'text-emerald-500' : 'text-red-500'"
@@ -180,7 +180,7 @@ const filteredTx = computed(() =>
       if (filters.bankId      && tx.bankId      !== Number(filters.bankId))     return false
       if (filters.periodicity && tx.periodicity !== filters.periodicity)        return false
       if (filters.text) {
-        const conceptName = conceptsMap.value[tx.conceptId] ?? tx.concept ?? ''
+        const conceptName = conceptsMap.value[tx.conceptId] ?? ''
         if (!conceptName.toLowerCase().includes(filters.text.toLowerCase())) return false
       }
       return true
@@ -188,8 +188,9 @@ const filteredTx = computed(() =>
     .sort((a, b) => {
       let va = a[sortField.value]
       let vb = b[sortField.value]
-      if (sortField.value === 'date')   { va = new Date(va); vb = new Date(vb) }
-      if (sortField.value === 'amount') { va = Number(va);   vb = Number(vb)   }
+      if (sortField.value === 'date')    { va = new Date(va); vb = new Date(vb) }
+      if (sortField.value === 'amount')  { va = Number(va);   vb = Number(vb)   }
+      if (sortField.value === 'concept') { va = conceptsMap.value[a.conceptId] ?? ''; vb = conceptsMap.value[b.conceptId] ?? '' }
       if (va < vb) return -sortDir.value
       if (va > vb) return sortDir.value
       return 0

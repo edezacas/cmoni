@@ -121,7 +121,7 @@
                 {{ TYPES[tx.type]?.label }}
               </span>
             </td>
-            <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">{{ tx.concept }}</td>
+            <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">{{ conceptsMap[tx.conceptId] ?? '—' }}</td>
             <td
               class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0 font-bold"
               :class="tx.type === 'ingreso' ? 'text-emerald-500' : 'text-red-500'"
@@ -151,6 +151,7 @@ const selMonth = ref(now.getMonth() + 1)
 const allTx      = ref([])
 const categories = ref([])
 const banks      = ref([])
+const concepts   = ref([])
 
 const barChartRef      = ref(null)
 const doughnutChartRef = ref(null)
@@ -164,6 +165,10 @@ const yearOptions = computed(() => {
 
 const catsMap = computed(() =>
   Object.fromEntries(categories.value.map((c) => [c.id, c]))
+)
+
+const conceptsMap = computed(() =>
+  Object.fromEntries(concepts.value.map((co) => [co.id, co.name]))
 )
 
 const periodLabel = computed(() =>
@@ -231,10 +236,11 @@ const totalsByBank = computed(() => {
 })
 
 async function loadData() {
-  ;[allTx.value, categories.value, banks.value] = await Promise.all([
+  ;[allTx.value, categories.value, banks.value, concepts.value] = await Promise.all([
     db.transactions.getAll(),
     db.categories.getAll(),
     db.banks.getAll(),
+    db.concepts.getAll(),
   ])
 }
 

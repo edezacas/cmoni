@@ -22,7 +22,7 @@ function txToApp(row) {
 }
 
 function txToDB(data) {
-    const {categoryId, bankId, conceptId, periodicityMultiplier, endDate, id, created_at, ...rest} = data
+    const {categoryId, bankId, conceptId, periodicityMultiplier, endDate, id, created_at, concept, ...rest} = data
     return {
         ...rest,
         category_id: categoryId ?? null,
@@ -255,7 +255,6 @@ export async function importData(json) {
         category_id: catMap[tx.categoryId] ?? null,
         bank_id: bankMap[tx.bankId] ?? null,
         concept_id: tx.conceptId ? (conceptMap[tx.conceptId] ?? null) : null,
-        concept: tx.concept ?? null,
         amount: tx.amount,
         periodicity: tx.periodicity,
         periodicity_multiplier: tx.periodicityMultiplier ?? 1,
