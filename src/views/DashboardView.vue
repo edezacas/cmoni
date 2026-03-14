@@ -96,8 +96,8 @@
     <!-- Últimos movimientos -->
     <div class="bg-white rounded-xl shadow-sm overflow-hidden">
       <div class="flex items-center justify-between px-5 py-3 border-b border-slate-200 font-semibold text-sm bg-slate-50">
-        <span>Últimos movimientos del mes</span>
-        <RouterLink :to="{ path: '/movimientos', query: { month: selMonth, year: selYear } }" class="btn btn-sm btn-primary">Ver todos</RouterLink>
+        <span>Movimientos del mes — {{ MONTHS[selMonth - 1] }} {{ selYear }}</span>
+        <RouterLink :to="{ path: '/movimientos', query: { month: selMonth, year: selYear } }" class="btn btn-sm btn-primary">Gestionar</RouterLink>
       </div>
       <p v-if="recent.length === 0" class="py-10 px-6 text-center text-slate-500 text-sm">
         Sin movimientos este mes.
@@ -209,7 +209,7 @@ const yearMonthly = computed(() =>
 )
 
 const recent = computed(() =>
-  [...monthTx.value].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5)
+  [...monthTx.value].sort((a, b) => new Date(b.date) - new Date(a.date))
 )
 
 const banksMap = computed(() =>
