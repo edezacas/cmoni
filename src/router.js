@@ -1,5 +1,5 @@
 import {createRouter, createWebHashHistory} from 'vue-router'
-import {supabase} from './supabase.js'
+import {useAuth} from './composables/useAuth.js'
 import DashboardView from './views/DashboardView.vue'
 import TransactionsView from './views/TransactionsView.vue'
 import BanksView from './views/BanksView.vue'
@@ -20,27 +20,15 @@ export const router = createRouter({
     ],
 })
 
-// Guard: redirect to /auth without session; redirect to / without admin role
+// Guard: redirect to /auth without session; redirect to / without admin role.
+// Awaits sessionReady so getSession() is only ever called once (in useAuth.js),
+// preventing concurrent Web Lock contention in Supabase.
 router.beforeEach(async (to) => {
+    const { sessionReady, user, activeRole } = useAuth()
+    await sessionReady
+
     if (to.meta.public) return true
+    if (!user.value) return '/auth'
 
-    const {data: {session}} = await supabase.auth.getSession()
-    if (!session) return '/auth'
-
-    if (to.meta.requiresAdmin) {
-        // Load profile to verify superadmin role
-        const {data} = await supabase
-            .from('profiles')
-            .select('roles')
-            .eq('id', session.user.id)
-            .single()
-
-        const SESSION_KEY = 'cmoni_active_role'
-        const storedRole = sessionStorage.getItem(SESSION_KEY)
-        const roles = data?.roles ?? ['user']
-        const isValidStored = storedRole && roles.includes(storedRole)
-        const activeRole = isValidStored ? storedRole : (roles[0] ?? 'user')
-
-        if (activeRole !== 'superadmin') return '/'
-    }
+    if (to.meta.requiresAdmin && activeRole.value !== 'superadmin') return '/'
 })

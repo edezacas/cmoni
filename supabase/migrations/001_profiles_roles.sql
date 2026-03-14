@@ -17,8 +17,11 @@ create index profiles_roles_idx on public.profiles using gin(roles);
 alter table public.profiles enable row level security;
 
 -- SECURITY DEFINER: bypasses RLS to check the caller's roles without recursion
+-- SET search_path = '' prevents search_path injection attacks
 create or replace function public.is_superadmin()
-returns boolean language sql security definer stable as $$
+returns boolean language sql security definer stable
+set search_path = ''
+as $$
   select 'superadmin' = any(
     select unnest(roles) from public.profiles where id = auth.uid()
   );
@@ -34,15 +37,17 @@ create policy "profiles: update own or superadmin"
   on public.profiles for update
   using (id = auth.uid() or public.is_superadmin());
 
--- Only the trigger (service role) can insert
-create policy "profiles: insert by trigger"
-  on public.profiles for insert
-  with check (true);
+-- No INSERT policy needed: handle_new_user runs as SECURITY DEFINER (postgres
+-- role) which bypasses RLS entirely. A WITH CHECK (true) policy would allow
+-- any role to insert arbitrary rows — intentionally omitted.
 
 -- ── Trigger: auto-create profile on new user ─────────────────────────────────
+-- SET search_path = '' prevents search_path injection attacks
 
 create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer as $$
+returns trigger language plpgsql security definer
+set search_path = ''
+as $$
 begin
   insert into public.profiles (id, email)
   values (new.id, new.email);
