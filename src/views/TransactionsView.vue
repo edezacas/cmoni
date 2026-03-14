@@ -120,6 +120,7 @@
         :banks="banks"
         :categories="categories"
         :concepts="concepts"
+        :show-split-buttons="!!(editingTx && editingTx.periodicity !== 'unico')"
         @submit="saveTx"
         @cancel="closeModal"
       />
@@ -130,9 +131,10 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute }        from 'vue-router'
-import { db }              from '../db.js'
+import { db }                       from '../db.js'
 import { TYPES, PERIODICITIES, MONTHS } from '../constants.js'
-import { fmt }             from '../utils.js'
+import { fmt }                      from '../utils.js'
+import { expandTransactions }       from '../recurrence.js'
 import { useToast }        from '../composables/useToast.js'
 import AppModal            from '../components/AppModal.vue'
 import TransactionForm     from '../components/TransactionForm.vue'
@@ -166,8 +168,12 @@ const availableYears = computed(() => {
 })
 const catsMap  = computed(() => Object.fromEntries(categories.value.map((c) => [c.id, c])))
 
+const expandedTx = computed(() =>
+  expandTransactions(transactions.value, filters.year, filters.month)
+)
+
 const filteredTx = computed(() =>
-  transactions.value
+  expandedTx.value
     .filter((tx) => {
       if (filters.type        && tx.type        !== filters.type)               return false
       if (filters.categoryId  && tx.categoryId  !== Number(filters.categoryId)) return false
@@ -176,11 +182,6 @@ const filteredTx = computed(() =>
       if (filters.text) {
         const conceptName = conceptsMap.value[tx.conceptId] ?? tx.concept ?? ''
         if (!conceptName.toLowerCase().includes(filters.text.toLowerCase())) return false
-      }
-      if (filters.month || filters.year) {
-        const d = new Date(tx.date)
-        if (filters.month && d.getMonth() + 1 !== filters.month) return false
-        if (filters.year  && d.getFullYear()  !== filters.year)  return false
       }
       return true
     })
@@ -206,13 +207,38 @@ async function loadData() {
 
 onMounted(loadData)
 
-function openNew()    { editingTx.value = null;      showModal.value = true }
-function openEdit(tx) { editingTx.value = { ...tx }; showModal.value = true }
-function closeModal() { showModal.value = false;      editingTx.value = null }
+function openNew()    { editingTx.value = null; showModal.value = true }
+function openEdit(tx) {
+  // Always edit the original record, even when tx is a virtual occurrence
+  const original = transactions.value.find((t) => t.id === tx.id) ?? tx
+  editingTx.value = { ...original }
+  showModal.value = true
+}
+function closeModal() { showModal.value = false; editingTx.value = null }
 
-async function saveTx(data) {
+function dayBefore(isoDate) {
+  const d = new Date(isoDate + 'T00:00:00')
+  d.setDate(d.getDate() - 1)
+  return d.toISOString().slice(0, 10)
+}
+
+async function saveTx({ data, scope, startDate }) {
   if (editingTx.value) {
-    await db.transactions.update(editingTx.value.id, data)
+    if (scope === 'future' && startDate) {
+      // Split: close the original at the day before the new start
+      await db.transactions.update(editingTx.value.id, {
+        ...editingTx.value,
+        endDate: dayBefore(startDate),
+      })
+      // Create new record from the chosen start date onward
+      await db.transactions.add({
+        ...data,
+        date:    startDate,
+        endDate: editingTx.value.endDate ?? null,
+      })
+    } else {
+      await db.transactions.update(editingTx.value.id, data)
+    }
     toast.success('Movimiento actualizado')
   } else {
     await db.transactions.add(data)

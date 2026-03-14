@@ -10,24 +10,28 @@ import {supabase} from './supabase.js'
 // ── Transformaciones camelCase ↔ snake_case ──────────────────────────────────
 
 function txToApp(row) {
-    const {category_id, bank_id, concept_id, periodicity_multiplier, ...rest} = row
+    const {category_id, bank_id, concept_id, periodicity_multiplier, end_date, is_series, ...rest} = row
     return {
         ...rest,
         categoryId: category_id,
         bankId: bank_id,
         conceptId: concept_id,
         periodicityMultiplier: periodicity_multiplier ?? 1,
+        endDate: end_date ?? null,
+        isSeries: is_series ?? false,
     }
 }
 
 function txToDB(data) {
-    const {categoryId, bankId, conceptId, periodicityMultiplier, id, created_at, ...rest} = data
+    const {categoryId, bankId, conceptId, periodicityMultiplier, endDate, isSeries, id, created_at, ...rest} = data
     return {
         ...rest,
         category_id: categoryId ?? null,
         bank_id: bankId ?? null,
         concept_id: conceptId ?? null,
         periodicity_multiplier: periodicityMultiplier ?? 1,
+        end_date: endDate ?? null,
+        is_series: isSeries ?? false,
     }
 }
 
@@ -258,6 +262,7 @@ export async function importData(json) {
         periodicity: tx.periodicity,
         periodicity_multiplier: tx.periodicityMultiplier ?? 1,
         date: tx.date,
+        end_date: tx.endDate ?? null,
         notes: tx.notes ?? null,
     }))
 

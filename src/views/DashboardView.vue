@@ -139,9 +139,10 @@
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { RouterLink } from 'vue-router'
 import Chart from 'chart.js/auto'
-import { db } from '../db.js'
-import { TYPES, MONTHS } from '../constants.js'
-import { fmt } from '../utils.js'
+import { db }                    from '../db.js'
+import { TYPES, MONTHS }         from '../constants.js'
+import { fmt }                   from '../utils.js'
+import { expandTransactions }    from '../recurrence.js'
 
 const now      = new Date()
 const selYear  = ref(now.getFullYear())
@@ -170,11 +171,7 @@ const periodLabel = computed(() =>
 )
 
 const monthTx = computed(() =>
-  allTx.value.filter((tx) => {
-    const d = new Date(tx.date)
-    if (d.getFullYear() !== selYear.value) return false
-    return selMonth.value === 0 || d.getMonth() + 1 === selMonth.value
-  })
+  expandTransactions(allTx.value, selYear.value, selMonth.value)
 )
 
 const totals = computed(() => {
@@ -203,10 +200,7 @@ const gastosByCat = computed(() => {
 const yearMonthly = computed(() =>
   Array.from({ length: 12 }, (_, i) => {
     const m   = i + 1
-    const txs = allTx.value.filter((tx) => {
-      const d = new Date(tx.date)
-      return d.getFullYear() === selYear.value && d.getMonth() + 1 === m
-    })
+    const txs = expandTransactions(allTx.value, selYear.value, m)
     return {
       ingreso: txs.filter((t) => t.type === 'ingreso').reduce((s, t) => s + t.amount, 0),
       gasto:   txs.filter((t) => t.type === 'gasto').reduce((s, t) => s + t.amount, 0),

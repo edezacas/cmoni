@@ -98,3 +98,12 @@ alter table public.transactions alter column concept drop not null;
 alter table public.transactions
   add column periodicity_multiplier integer not null default 1
   constraint transactions_periodicity_multiplier_check check (periodicity_multiplier >= 1);
+
+-- Add end_date to support recurring transaction ranges (run this migration on existing DB)
+alter table public.transactions
+  add column end_date date;
+
+-- Add is_series to distinguish series records (expand across months) from point-in-time records
+-- Old data defaults to false (point-in-time). New recurring records set this to true.
+alter table public.transactions
+  add column is_series boolean not null default false;
