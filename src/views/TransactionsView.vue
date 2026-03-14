@@ -77,7 +77,7 @@
                 </span>
               </td>
               <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ catsMap[tx.categoryId]?.name || '—' }}</td>
-              <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ tx.concept }}</td>
+              <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ conceptsMap[tx.conceptId] ?? tx.concept ?? '—' }}</td>
               <td
                 class="px-4 py-3 border-b border-slate-200 align-middle font-bold"
                 :class="tx.type === 'ingreso' ? 'text-emerald-500' : 'text-red-500'"
@@ -117,6 +117,7 @@
         :tx="editingTx"
         :banks="banks"
         :categories="categories"
+        :concepts="concepts"
         @submit="saveTx"
         @cancel="closeModal"
       />
@@ -140,6 +141,7 @@ const route = useRoute()
 const transactions = ref([])
 const banks        = ref([])
 const categories   = ref([])
+const concepts     = ref([])
 const showModal    = ref(false)
 const editingTx    = ref(null)
 
@@ -153,7 +155,8 @@ const filters = reactive({
   year:  route.query.year  ? Number(route.query.year)  : now.getFullYear(),
 })
 
-const banksMap = computed(() => Object.fromEntries(banks.value.map((b) => [b.id, b])))
+const banksMap    = computed(() => Object.fromEntries(banks.value.map((b) => [b.id, b])))
+const conceptsMap = computed(() => Object.fromEntries(concepts.value.map((co) => [co.id, co.name])))
 
 const availableYears = computed(() => {
   const end = now.getFullYear() + 5
@@ -168,7 +171,10 @@ const filteredTx = computed(() =>
       if (filters.categoryId  && tx.categoryId  !== Number(filters.categoryId)) return false
       if (filters.bankId      && tx.bankId      !== Number(filters.bankId))     return false
       if (filters.periodicity && tx.periodicity !== filters.periodicity)        return false
-      if (filters.text        && !tx.concept?.toLowerCase().includes(filters.text.toLowerCase())) return false
+      if (filters.text) {
+        const conceptName = conceptsMap.value[tx.conceptId] ?? tx.concept ?? ''
+        if (!conceptName.toLowerCase().includes(filters.text.toLowerCase())) return false
+      }
       if (filters.month || filters.year) {
         const d = new Date(tx.date)
         if (filters.month && d.getMonth() + 1 !== filters.month) return false
@@ -188,10 +194,11 @@ const filteredTx = computed(() =>
 )
 
 async function loadData() {
-  ;[transactions.value, banks.value, categories.value] = await Promise.all([
+  ;[transactions.value, banks.value, categories.value, concepts.value] = await Promise.all([
     db.transactions.getAll(),
     db.banks.getAll(),
     db.categories.getAll(),
+    db.concepts.getAll(),
   ])
 }
 

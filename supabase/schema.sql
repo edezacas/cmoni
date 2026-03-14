@@ -68,3 +68,42 @@ create policy "transactions_own"
 create index on public.transactions (user_id, date desc);
 create index on public.transactions (category_id);
 create index on public.transactions (bank_id);
+
+-- ── Concepts ─────────────────────────────────────────────────
+
+create table public.concepts (
+  id          bigserial    primary key,
+  user_id     uuid         not null references auth.users(id) on delete cascade,
+  category_id bigint       not null references public.categories(id) on delete cascade,
+  name        text         not null,
+  created_at  timestamptz  not null default now()
+);
+
+alter table public.concepts enable row level security;
+
+create policy "concepts_own" on public.concepts for all
+  using  (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+create index on public.concepts (user_id, category_id);
+
+-- Add concept_id FK to transactions (nullable for legacy data)
+alter table public.transactions
+  add column concept_id bigint references public.concepts(id) on delete set null;
+
+alter table public.transactions alter column concept drop not null;
+
+-- ── Migración de datos legacy ─────────────────────────────────
+-- Ejecutar después del schema para convertir conceptos texto a entidades:
+--
+-- INSERT INTO concepts (user_id, category_id, name)
+-- SELECT DISTINCT user_id, category_id, concept
+-- FROM transactions
+-- WHERE category_id IS NOT NULL AND concept IS NOT NULL AND concept <> '';
+--
+-- UPDATE transactions t
+-- SET concept_id = c.id
+-- FROM concepts c
+-- WHERE c.user_id = t.user_id
+--   AND c.category_id = t.category_id
+--   AND c.name = t.concept;

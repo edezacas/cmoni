@@ -10,16 +10,17 @@ import {supabase} from './supabase.js'
 // ── Transformaciones camelCase ↔ snake_case ──────────────────────────────────
 
 function txToApp(row) {
-    const {category_id, bank_id, ...rest} = row
-    return {...rest, categoryId: category_id, bankId: bank_id}
+    const {category_id, bank_id, concept_id, ...rest} = row
+    return {...rest, categoryId: category_id, bankId: bank_id, conceptId: concept_id}
 }
 
 function txToDB(data) {
-    const {categoryId, bankId, id, created_at, ...rest} = data
+    const {categoryId, bankId, conceptId, id, created_at, ...rest} = data
     return {
         ...rest,
         category_id: categoryId ?? null,
         bank_id: bankId ?? null,
+        concept_id: conceptId ?? null,
     }
 }
 
@@ -97,6 +98,33 @@ export const db = {
         },
     },
 
+    concepts: {
+        async getAll() {
+            const {data, error} = await supabase.from('concepts').select('*').order('name')
+            if (error) throw new Error(error.message)
+            return data
+        },
+        async getByCategory(categoryId) {
+            const {data, error} = await supabase
+                .from('concepts')
+                .select('*')
+                .eq('category_id', categoryId)
+                .order('name')
+            if (error) throw new Error(error.message)
+            return data
+        },
+        async add(data) {
+            const uid = await userId()
+            check(await supabase.from('concepts').insert({...data, user_id: uid}))
+        },
+        async update(id, data) {
+            check(await supabase.from('concepts').update(data).eq('id', id))
+        },
+        async delete(id) {
+            check(await supabase.from('concepts').delete().eq('id', id))
+        },
+    },
+
     admin: {
         async getUsers() {
             const {data, error} = await supabase
@@ -150,16 +178,18 @@ export async function seedInitialData() {
 // ── Exportación / Importación ─────────────────────────────────────────────────
 
 export async function exportData() {
-    const [{data: transactions}, {data: banks}, {data: categories}] = await Promise.all([
+    const [{data: transactions}, {data: banks}, {data: categories}, {data: concepts}] = await Promise.all([
         supabase.from('transactions').select('*').order('date', {ascending: false}),
         supabase.from('banks').select('*'),
         supabase.from('categories').select('*'),
+        supabase.from('concepts').select('*'),
     ])
     return {
-        version: 2,
+        version: 3,
         exportedAt: new Date().toISOString(),
         banks,
         categories,
+        concepts,
         transactions: transactions.map(txToApp),
     }
 }
@@ -173,6 +203,7 @@ export async function importData(json) {
 
     // 1. Borrar datos actuales del usuario
     await supabase.from('transactions').delete().eq('user_id', uid)
+    await supabase.from('concepts').delete().eq('user_id', uid)
     await supabase.from('banks').delete().eq('user_id', uid)
     await supabase.from('categories').delete().eq('user_id', uid)
 
@@ -196,13 +227,26 @@ export async function importData(json) {
         catMap[c.id] = data.id
     }
 
-    // 4. Insertar transacciones remapeando las FK
+    // 4. Insertar conceptos (solo en exports v3+) y construir mapa de IDs
+    const conceptMap = {}
+    if (json.concepts?.length > 0) {
+        for (const co of json.concepts) {
+            const {data} = await supabase
+                .from('concepts')
+                .insert({name: co.name, category_id: catMap[co.category_id] ?? co.category_id, user_id: uid})
+                .select('id').single()
+            conceptMap[co.id] = data.id
+        }
+    }
+
+    // 5. Insertar transacciones remapeando las FK
     const rows = json.transactions.map((tx) => ({
         user_id: uid,
         type: tx.type,
         category_id: catMap[tx.categoryId] ?? null,
         bank_id: bankMap[tx.bankId] ?? null,
-        concept: tx.concept,
+        concept_id: tx.conceptId ? (conceptMap[tx.conceptId] ?? null) : null,
+        concept: tx.concept ?? null,
         amount: tx.amount,
         periodicity: tx.periodicity,
         date: tx.date,

@@ -23,6 +23,11 @@
           <span class="flex-1 text-[0.9rem] font-medium">{{ cat.name }}</span>
           <span class="text-[0.78rem] text-slate-500 shrink-0">{{ txByCat[cat.id] || 0 }} mov.</span>
           <div class="flex gap-1.5 shrink-0">
+            <button
+              class="btn btn-sm btn-secondary"
+              title="Gestionar conceptos"
+              @click="openConcepts(cat)"
+            >Conceptos ({{ conceptsByCat[cat.id]?.length || 0 }})</button>
             <button class="btn btn-sm btn-secondary" title="Editar"   @click="openEdit(cat)">✏️</button>
             <button
               class="btn btn-sm btn-danger"
@@ -35,7 +40,7 @@
       </div>
     </div>
 
-    <!-- Modal -->
+    <!-- Modal categoría -->
     <AppModal
       v-if="showModal"
       :title="editingCat ? 'Editar categoría' : 'Nueva categoría'"
@@ -60,6 +65,65 @@
         </div>
       </form>
     </AppModal>
+
+    <!-- Modal conceptos -->
+    <AppModal
+      v-if="showConceptsModal"
+      :title="`Conceptos — ${conceptsCat?.name}`"
+      @close="closeConceptsModal"
+    >
+      <div class="flex flex-col gap-4">
+        <!-- Lista de conceptos existentes -->
+        <div v-if="conceptsByCat[conceptsCat?.id]?.length" class="flex flex-col gap-1">
+          <div
+            v-for="co in conceptsByCat[conceptsCat?.id]"
+            :key="co.id"
+            class="flex items-center gap-2 px-3 py-2 rounded-lg bg-slate-50 border border-slate-200"
+          >
+            <span v-if="editingConceptId !== co.id" class="flex-1 text-sm">{{ co.name }}</span>
+            <input
+              v-else
+              v-model="editingConceptName"
+              type="text"
+              class="input flex-1 text-sm py-1"
+              @keydown.enter.prevent="saveConceptEdit(co)"
+              @keydown.escape="cancelConceptEdit"
+            >
+            <span class="text-[0.72rem] text-slate-400 shrink-0">
+              {{ txByConceptId[co.id] || 0 }} mov.
+            </span>
+            <div class="flex gap-1 shrink-0">
+              <template v-if="editingConceptId !== co.id">
+                <button class="btn btn-sm btn-secondary" @click="startConceptEdit(co)">✏️</button>
+                <button
+                  class="btn btn-sm btn-danger"
+                  :disabled="!!txByConceptId[co.id]"
+                  :title="txByConceptId[co.id] ? 'Tiene movimientos asociados' : 'Eliminar'"
+                  @click="deleteConcept(co)"
+                >🗑️</button>
+              </template>
+              <template v-else>
+                <button class="btn btn-sm btn-primary" @click="saveConceptEdit(co)">✓</button>
+                <button class="btn btn-sm btn-secondary" @click="cancelConceptEdit">✕</button>
+              </template>
+            </div>
+          </div>
+        </div>
+        <p v-else class="text-sm text-slate-500 text-center py-2">Sin conceptos todavía.</p>
+
+        <!-- Formulario añadir nuevo concepto -->
+        <form class="flex gap-2 pt-2 border-t border-slate-200" @submit.prevent="addConcept">
+          <input
+            v-model="newConceptName"
+            type="text"
+            class="input flex-1"
+            placeholder="Nuevo concepto…"
+            required
+          >
+          <button type="submit" class="btn btn-primary shrink-0">Añadir</button>
+        </form>
+      </div>
+    </AppModal>
   </div>
 </template>
 
@@ -74,15 +138,31 @@ const toast = useToast()
 
 const categories   = ref([])
 const transactions = ref([])
+const concepts     = ref([])
 const showModal    = ref(false)
 const editingCat   = ref(null)
 
 const form = ref({ name: '', type: 'gasto' })
 
+// Concepts modal state
+const showConceptsModal  = ref(false)
+const conceptsCat        = ref(null)
+const newConceptName     = ref('')
+const editingConceptId   = ref(null)
+const editingConceptName = ref('')
+
 const txByCat = computed(() => {
   const acc = {}
   transactions.value.forEach((tx) => {
     if (tx.categoryId) acc[tx.categoryId] = (acc[tx.categoryId] || 0) + 1
+  })
+  return acc
+})
+
+const txByConceptId = computed(() => {
+  const acc = {}
+  transactions.value.forEach((tx) => {
+    if (tx.conceptId) acc[tx.conceptId] = (acc[tx.conceptId] || 0) + 1
   })
   return acc
 })
@@ -93,10 +173,20 @@ const byType = computed(() => {
   return groups
 })
 
+const conceptsByCat = computed(() => {
+  const acc = {}
+  concepts.value.forEach((co) => {
+    if (!acc[co.category_id]) acc[co.category_id] = []
+    acc[co.category_id].push(co)
+  })
+  return acc
+})
+
 async function loadData() {
-  ;[categories.value, transactions.value] = await Promise.all([
+  ;[categories.value, transactions.value, concepts.value] = await Promise.all([
     db.categories.getAll(),
     db.transactions.getAll(),
+    db.concepts.getAll(),
   ])
 }
 
@@ -143,5 +233,59 @@ async function deleteCategory(cat) {
   await db.categories.delete(cat.id)
   toast.success('Categoría eliminada')
   await loadData()
+}
+
+// ── Concepts modal ────────────────────────────────────────────
+
+function openConcepts(cat) {
+  conceptsCat.value       = cat
+  newConceptName.value    = ''
+  editingConceptId.value  = null
+  editingConceptName.value = ''
+  showConceptsModal.value = true
+}
+
+function closeConceptsModal() {
+  showConceptsModal.value = false
+  conceptsCat.value = null
+}
+
+async function addConcept() {
+  const name = newConceptName.value.trim()
+  if (!name) return
+  await db.concepts.add({ category_id: conceptsCat.value.id, name })
+  newConceptName.value = ''
+  await loadData()
+  toast.success('Concepto añadido')
+}
+
+function startConceptEdit(co) {
+  editingConceptId.value   = co.id
+  editingConceptName.value = co.name
+}
+
+function cancelConceptEdit() {
+  editingConceptId.value   = null
+  editingConceptName.value = ''
+}
+
+async function saveConceptEdit(co) {
+  const name = editingConceptName.value.trim()
+  if (!name) return
+  await db.concepts.update(co.id, { name })
+  cancelConceptEdit()
+  await loadData()
+  toast.success('Concepto actualizado')
+}
+
+async function deleteConcept(co) {
+  if (txByConceptId.value[co.id]) {
+    toast.error('No puedes eliminar un concepto con movimientos asociados.')
+    return
+  }
+  if (!confirm('¿Eliminar este concepto?')) return
+  await db.concepts.delete(co.id)
+  await loadData()
+  toast.success('Concepto eliminado')
 }
 </script>

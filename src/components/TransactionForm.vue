@@ -4,13 +4,13 @@
     <div class="grid grid-cols-2 gap-4">
       <div class="flex flex-col gap-1.5">
         <label class="text-sm font-semibold text-slate-800">Tipo *</label>
-        <select v-model="form.type" class="input" required @change="form.categoryId = ''">
+        <select v-model="form.type" class="input" required @change="onTypeChange">
           <option v-for="(v, k) in TYPES" :key="k" :value="k">{{ v.label }}</option>
         </select>
       </div>
       <div class="flex flex-col gap-1.5">
         <label class="text-sm font-semibold text-slate-800">Categoría *</label>
-        <select v-model="form.categoryId" class="input" required>
+        <select v-model="form.categoryId" class="input" required @change="form.conceptId = ''">
           <option value="">— Seleccionar —</option>
           <option v-for="c in filteredCategories" :key="c.id" :value="c.id">{{ c.name }}</option>
         </select>
@@ -19,11 +19,16 @@
 
     <div class="flex flex-col gap-1.5">
       <label class="text-sm font-semibold text-slate-800">Concepto *</label>
-      <input
-        v-model="form.concept"
-        type="text" class="input" required
-        placeholder="Ej: Hipoteca, Sueldo enero…"
-      >
+      <select v-if="filteredConcepts.length > 0" v-model="form.conceptId" class="input" required>
+        <option value="">— Seleccionar —</option>
+        <option v-for="co in filteredConcepts" :key="co.id" :value="co.id">{{ co.name }}</option>
+      </select>
+      <p v-else-if="form.categoryId" class="text-sm text-amber-600 bg-amber-50 rounded-lg px-3 py-2">
+        Esta categoría no tiene conceptos. Configúralos en <strong>Categorías</strong>.
+      </p>
+      <p v-else class="text-sm text-slate-400 bg-slate-50 rounded-lg px-3 py-2">
+        Selecciona una categoría para elegir el concepto.
+      </p>
     </div>
 
     <div class="grid grid-cols-2 gap-4">
@@ -60,7 +65,7 @@
 
     <div class="flex justify-end gap-2 pt-2 border-t border-slate-200 mt-1">
       <button type="button" class="btn btn-secondary" @click="$emit('cancel')">Cancelar</button>
-      <button type="submit" class="btn btn-primary">
+      <button type="submit" class="btn btn-primary" :disabled="!canSubmit">
         {{ tx ? 'Guardar cambios' : 'Añadir movimiento' }}
       </button>
     </div>
@@ -77,13 +82,14 @@ const props = defineProps({
   tx:         { type: Object, default: null },
   banks:      { type: Array,  default: () => [] },
   categories: { type: Array,  default: () => [] },
+  concepts:   { type: Array,  default: () => [] },
 })
 const emit = defineEmits(['submit', 'cancel'])
 
 const form = reactive({
   type:        props.tx?.type        ?? 'gasto',
   categoryId:  props.tx?.categoryId  ?? '',
-  concept:     props.tx?.concept     ?? '',
+  conceptId:   props.tx?.conceptId   ?? '',
   amount:      props.tx?.amount      ?? '',
   periodicity: props.tx?.periodicity ?? 'mensual',
   date:        props.tx?.date        ?? todayISO(),
@@ -95,11 +101,24 @@ const filteredCategories = computed(() =>
   props.categories.filter((c) => c.type === form.type)
 )
 
+const filteredConcepts = computed(() =>
+  props.concepts.filter((co) => co.category_id === Number(form.categoryId))
+)
+
+const canSubmit = computed(() =>
+  !!form.categoryId && (filteredConcepts.value.length === 0 || !!form.conceptId)
+)
+
+function onTypeChange() {
+  form.categoryId = ''
+  form.conceptId  = ''
+}
+
 function handleSubmit() {
   emit('submit', {
     type:        form.type,
     categoryId:  form.categoryId ? Number(form.categoryId) : null,
-    concept:     form.concept.trim(),
+    conceptId:   form.conceptId  ? Number(form.conceptId)  : null,
     amount:      Number(form.amount),
     periodicity: form.periodicity,
     date:        form.date,
