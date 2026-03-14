@@ -2,7 +2,7 @@
   <!-- Only render when the user has more than one role -->
   <div v-if="isMultiRole" class="px-3 pb-2">
     <label class="block text-xs text-slate-400 mb-1 font-medium uppercase tracking-wide">
-      Rol activo
+      Perfil
     </label>
     <select
       :value="activeRole"
