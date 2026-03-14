@@ -92,18 +92,3 @@ alter table public.transactions
   add column concept_id bigint references public.concepts(id) on delete set null;
 
 alter table public.transactions alter column concept drop not null;
-
--- ── Migración de datos legacy ─────────────────────────────────
--- Ejecutar después del schema para convertir conceptos texto a entidades:
---
--- INSERT INTO concepts (user_id, category_id, name)
--- SELECT DISTINCT user_id, category_id, concept
--- FROM transactions
--- WHERE category_id IS NOT NULL AND concept IS NOT NULL AND concept <> '';
---
--- UPDATE transactions t
--- SET concept_id = c.id
--- FROM concepts c
--- WHERE c.user_id = t.user_id
---   AND c.category_id = t.category_id
---   AND c.name = t.concept;
