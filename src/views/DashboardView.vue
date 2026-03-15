@@ -255,7 +255,9 @@ const totalsByBank = computed(() => {
     if (tx.type === 'ingreso') acc[key].ingreso += tx.amount || 0
     else if (tx.type === 'gasto') acc[key].gasto += tx.amount || 0
   })
-  return Object.values(acc).sort((a, b) => (b.ingreso + b.gasto) - (a.ingreso + a.gasto))
+  return Object.values(acc)
+    .filter((e) => e.ingreso > 0 || e.gasto > 0)
+    .sort((a, b) => (b.ingreso + b.gasto) - (a.ingreso + a.gasto))
 })
 
 async function loadData() {
