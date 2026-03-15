@@ -65,7 +65,7 @@
     <!-- Totales por banco -->
     <div v-if="totalsByBank.length > 0" class="bg-white rounded-xl shadow-sm overflow-hidden mb-6">
       <div class="px-5 py-3 border-b border-slate-200 font-semibold text-sm bg-slate-50">
-        Movimientos por banco — {{ periodLabel }} {{ selYear }}
+        Capital por banco — {{ periodLabel }} {{ selYear }}
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 p-4">
         <div
