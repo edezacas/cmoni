@@ -59,7 +59,11 @@
         <label class="text-sm font-semibold text-slate-800">Fecha inicio *</label>
         <input v-model="form.date" type="date" class="input" required>
       </div>
-      <div class="flex flex-col gap-1.5">
+      <div v-if="form.periodicity !== 'unico'" class="flex flex-col gap-1.5">
+        <label class="text-sm font-semibold text-slate-800">Fecha fin (opcional)</label>
+        <input v-model="form.endDate" type="date" class="input" :min="form.date">
+      </div>
+      <div v-else class="flex flex-col gap-1.5">
         <label class="text-sm font-semibold text-slate-800">Banco (opcional)</label>
         <select v-model="form.bankId" class="input">
           <option :value="null">— Sin banco —</option>
@@ -69,8 +73,11 @@
     </div>
 
     <div v-if="form.periodicity !== 'unico'" class="flex flex-col gap-1.5">
-      <label class="text-sm font-semibold text-slate-800">Fecha fin (opcional)</label>
-      <input v-model="form.endDate" type="date" class="input" :min="form.date">
+      <label class="text-sm font-semibold text-slate-800">Banco (opcional)</label>
+      <select v-model="form.bankId" class="input">
+        <option :value="null">— Sin banco —</option>
+        <option v-for="b in banks" :key="b.id" :value="b.id">{{ b.name }}</option>
+      </select>
     </div>
 
     <div class="flex flex-col gap-1.5">
