@@ -65,7 +65,7 @@
                   </span>
                 </template>
                 <span>·</span>
-                <span>{{ PERIODICITIES[tx.periodicity] }}{{ tx.periodicityMultiplier > 1 ? ` x${tx.periodicityMultiplier}` : '' }}</span>
+                <span>{{ PERIODICITIES[tx.periodicity] }}{{ tx.periodicityMultiplier > 1 ? ` x${tx.periodicityMultiplier}` : '' }}{{ tx.repeatsAnnually ? ' ↺' : '' }}</span>
               </div>
             </div>
             <div class="flex-shrink-0 text-right">
@@ -121,6 +121,7 @@
                   <span class="tag">
                     {{ PERIODICITIES[tx.periodicity] }}{{ tx.periodicityMultiplier > 1 ? ` x${tx.periodicityMultiplier}` : '' }}
                   </span>
+                  <span v-if="tx.repeatsAnnually" class="tag ml-1" title="Se repite cada año">↺</span>
                 </td>
                 <td class="px-4 py-3 border-b border-slate-200 align-middle">
                   <template v-if="banksMap[tx.bankId]">

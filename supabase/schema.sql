@@ -102,3 +102,7 @@ alter table public.transactions
 -- Add end_date to support recurring transaction ranges (run this migration on existing DB)
 alter table public.transactions
   add column end_date date;
+
+-- Add repeats_annually to support annual repetition of date→end_date patterns
+alter table public.transactions
+  add column repeats_annually boolean not null default false;

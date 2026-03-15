@@ -72,6 +72,25 @@
       </div>
     </div>
 
+    <!-- Repeats annually checkbox -->
+    <div
+      v-if="form.periodicity !== 'unico' && form.endDate"
+      class="flex flex-col gap-1.5"
+    >
+      <div v-if="!sameYear" class="text-sm text-amber-600 bg-amber-50 rounded-lg px-3 py-2">
+        "Se repite cada año" solo está disponible cuando inicio y fin son del mismo año.
+      </div>
+      <label v-else class="flex items-center gap-2 cursor-pointer select-none">
+        <input
+          id="repeatsAnnually"
+          v-model="form.repeatsAnnually"
+          type="checkbox"
+          class="w-4 h-4 rounded accent-indigo-500"
+        >
+        <span class="text-sm font-semibold text-slate-800">Se repite cada año</span>
+      </label>
+    </div>
+
     <div v-if="form.periodicity !== 'unico'" class="flex flex-col gap-1.5">
       <label class="text-sm font-semibold text-slate-800">Banco (opcional)</label>
       <select v-model="form.bankId" class="input">
@@ -134,7 +153,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, computed, watch } from 'vue'
+import { reactive, ref, computed, watch, watchEffect } from 'vue'
 import { TYPES, PERIODICITIES } from '../constants.js'
 import { todayISO } from '../utils.js'
 
@@ -159,14 +178,28 @@ const form = reactive({
   periodicityMultiplier: props.tx?.periodicityMultiplier ?? 1,
   date:                  props.tx?.date                  ?? todayISO(),
   endDate:               props.tx?.endDate               ?? '',
+  repeatsAnnually:       props.tx?.repeatsAnnually       ?? false,
   bankId:                props.tx?.bankId                ?? null,
   notes:                 props.tx?.notes                 ?? '',
 })
 
-// Clear endDate when switching to one-off
+// Clear endDate (and repeatsAnnually) when switching to one-off
 watch(() => form.periodicity, (val) => {
-  if (val === 'unico') form.endDate = ''
+  if (val === 'unico') { form.endDate = ''; form.repeatsAnnually = false }
 })
+
+// Reset repeatsAnnually if endDate is cleared or dates span different years
+watchEffect(() => {
+  if (!form.endDate) { form.repeatsAnnually = false; return }
+  if (form.date && form.endDate && form.date.slice(0, 4) !== form.endDate.slice(0, 4)) {
+    form.repeatsAnnually = false
+  }
+})
+
+// True only when start and end are in the same calendar year
+const sameYear = computed(() =>
+  !form.endDate || !form.date || form.date.slice(0, 4) === form.endDate.slice(0, 4)
+)
 
 const filteredCategories = computed(() =>
   props.categories.filter((c) => c.type === form.type)
@@ -195,6 +228,7 @@ function buildData() {
     periodicityMultiplier: form.periodicity !== 'unico' ? (Number(form.periodicityMultiplier) || 1) : 1,
     date:                  form.date,
     endDate:               form.periodicity !== 'unico' && form.endDate ? form.endDate : null,
+    repeatsAnnually:       form.periodicity !== 'unico' && !!form.endDate && sameYear.value ? form.repeatsAnnually : false,
     bankId:                form.bankId ? Number(form.bankId) : null,
     notes:                 form.notes.trim(),
   }

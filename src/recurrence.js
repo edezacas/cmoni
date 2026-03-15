@@ -19,6 +19,25 @@ function toISO(d) {
     return `${y}-${m}-${day}`
 }
 
+/**
+ * For a transaction with repeatsAnnually=true, returns the effective
+ * [effStart, effEnd] for the given year by shifting the original pattern.
+ * Returns null if the pattern hasn't started yet (year < original year).
+ */
+function annualRange(tx, year) {
+    const origStart = new Date(tx.date    + 'T00:00:00')
+    if (year < origStart.getFullYear()) return null
+    const origEnd = new Date(tx.endDate + 'T00:00:00')
+
+    const effStart = new Date(origStart)
+    effStart.setFullYear(year)
+
+    const effEnd = new Date(origEnd)
+    effEnd.setFullYear(year)
+
+    return { effStart, effEnd }
+}
+
 /** Returns the number of whole days between two Date objects (a − b). */
 function diffDays(a, b) {
     const ms = 86400000
@@ -51,6 +70,17 @@ export function expandTransactions(transactions, year, month) {
         const sM         = startDate.getMonth() + 1 // 1-indexed
         const multiplier = tx.periodicityMultiplier ?? 1
 
+        // Determine effective date bounds (shifted to target year for annual patterns)
+        let effectiveStart = startDate
+        let effectiveEnd   = endDate
+
+        if (tx.repeatsAnnually && tx.endDate) {
+            const range = annualRange(tx, year)
+            if (!range) continue
+            effectiveStart = range.effStart
+            effectiveEnd   = range.effEnd
+        }
+
         if (tx.periodicity === 'unico') {
             if (sY !== year) continue
             if (month !== 0 && sM !== month) continue
@@ -60,13 +90,15 @@ export function expandTransactions(transactions, year, month) {
 
         for (const m of months) {
             if (tx.periodicity === 'mensual') {
-                const monthsElapsed = (year - sY) * 12 + (m - sM)
+                const eY = effectiveStart.getFullYear()
+                const eM = effectiveStart.getMonth() + 1
+                const monthsElapsed = (year - eY) * 12 + (m - eM)
                 if (monthsElapsed < 0) continue
                 if (monthsElapsed % multiplier !== 0) continue
 
                 const day     = Math.min(startDate.getDate(), daysInMonth(year, m))
                 const occDate = new Date(year, m - 1, day)
-                if (endDate && occDate > endDate) continue
+                if (effectiveEnd && occDate > effectiveEnd) continue
 
                 occurrences.push({ ...tx, date: toISO(occDate) })
             }
@@ -79,7 +111,7 @@ export function expandTransactions(transactions, year, month) {
 
                 const day     = Math.min(startDate.getDate(), daysInMonth(year, m))
                 const occDate = new Date(year, m - 1, day)
-                if (endDate && occDate > endDate) continue
+                if (effectiveEnd && occDate > effectiveEnd) continue
 
                 occurrences.push({ ...tx, date: toISO(occDate) })
             }
@@ -90,9 +122,9 @@ export function expandTransactions(transactions, year, month) {
 
                 for (let d = 1; d <= numDays; d++) {
                     const occDate = new Date(year, m - 1, d)
-                    if (occDate < startDate) continue
-                    if (endDate && occDate > endDate) continue
-                    if (diffDays(occDate, startDate) % periodDays !== 0) continue
+                    if (occDate < effectiveStart) continue
+                    if (effectiveEnd && occDate > effectiveEnd) continue
+                    if (diffDays(occDate, startDate) % periodDays !== 0) continue // original for phase
 
                     occurrences.push({ ...tx, date: toISO(occDate) })
                 }
