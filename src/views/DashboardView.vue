@@ -104,35 +104,56 @@
         Sin movimientos{{ selMonth === 0 ? ' este año' : ' este mes' }}.
         <RouterLink :to="{ path: '/movimientos', query: { month: selMonth, year: selYear } }">Añadir uno</RouterLink>.
       </p>
-      <table v-else class="w-full border-collapse text-sm">
-        <thead>
-          <tr>
-            <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Fecha</th>
-            <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Tipo</th>
-            <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Categoría</th>
-            <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Concepto</th>
-            <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Importe</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="tx in recent" :key="tx.id" class="hover:bg-slate-50">
-            <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">{{ fmt.date(tx.date) }}</td>
-            <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">
-              <span class="badge" :style="{ background: TYPES[tx.type]?.color }">
-                {{ TYPES[tx.type]?.label }}
-              </span>
-            </td>
-            <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">{{ catsMap[tx.categoryId]?.name ?? '—' }}</td>
-            <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">{{ conceptsMap[tx.conceptId] ?? '—' }}</td>
-            <td
-              class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0 font-bold"
-              :class="tx.type === 'ingreso' ? 'text-emerald-500' : 'text-red-500'"
-            >
+      <template v-else>
+        <!-- Mobile cards -->
+        <div class="md:hidden divide-y divide-slate-100">
+          <div v-for="tx in recent" :key="tx.id" class="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-0.5">
+                <span class="badge" :style="{ background: TYPES[tx.type]?.color }">{{ TYPES[tx.type]?.label }}</span>
+                <span class="text-[0.72rem] text-slate-400">{{ fmt.date(tx.date) }}</span>
+              </div>
+              <div class="text-sm font-medium text-slate-800 truncate">{{ conceptsMap[tx.conceptId] ?? '—' }}</div>
+              <div class="text-[0.72rem] text-slate-400 mt-0.5">{{ catsMap[tx.categoryId]?.name ?? '—' }}</div>
+            </div>
+            <div class="font-bold text-sm flex-shrink-0" :class="tx.type === 'ingreso' ? 'text-emerald-500' : 'text-red-500'">
               {{ fmt.currency(tx.amount) }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </div>
+          </div>
+        </div>
+        <!-- Desktop table -->
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full border-collapse text-sm">
+            <thead>
+              <tr>
+                <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Fecha</th>
+                <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Tipo</th>
+                <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Categoría</th>
+                <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Concepto</th>
+                <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Importe</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="tx in recent" :key="tx.id" class="hover:bg-slate-50">
+                <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">{{ fmt.date(tx.date) }}</td>
+                <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">
+                  <span class="badge" :style="{ background: TYPES[tx.type]?.color }">
+                    {{ TYPES[tx.type]?.label }}
+                  </span>
+                </td>
+                <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">{{ catsMap[tx.categoryId]?.name ?? '—' }}</td>
+                <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">{{ conceptsMap[tx.conceptId] ?? '—' }}</td>
+                <td
+                  class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0 font-bold"
+                  :class="tx.type === 'ingreso' ? 'text-emerald-500' : 'text-red-500'"
+                >
+                  {{ fmt.currency(tx.amount) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
     </div>
   </div>
 </template>

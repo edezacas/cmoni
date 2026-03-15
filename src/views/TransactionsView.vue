@@ -45,68 +45,104 @@
       <p v-if="filteredTx.length === 0" class="py-10 px-6 text-center text-slate-500 text-sm">
         No hay movimientos con los filtros seleccionados.
       </p>
-      <div v-else class="overflow-x-auto">
-        <table class="w-full border-collapse text-sm">
-          <thead>
-            <tr>
-              <th
-                class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap cursor-pointer select-none hover:text-indigo-500"
-                @click="toggleSort('date')"
-              >Fecha{{ sortIndicator('date') }}</th>
-              <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Tipo</th>
-              <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Categoría</th>
-              <th
-                class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap cursor-pointer select-none hover:text-indigo-500"
-                @click="toggleSort('concept')"
-              >Concepto{{ sortIndicator('concept') }}</th>
-              <th
-                class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap cursor-pointer select-none hover:text-indigo-500"
-                @click="toggleSort('amount')"
-              >Importe{{ sortIndicator('amount') }}</th>
-              <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Periodicidad</th>
-              <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Banco</th>
-              <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="tx in filteredTx" :key="tx.id" class="hover:bg-slate-50">
-              <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ fmt.date(tx.date) }}</td>
-              <td class="px-4 py-3 border-b border-slate-200 align-middle">
-                <span class="badge" :style="{ background: TYPES[tx.type]?.color }">
-                  {{ TYPES[tx.type]?.label || tx.type }}
-                </span>
-              </td>
-              <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ catsMap[tx.categoryId]?.name || '—' }}</td>
-              <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ conceptsMap[tx.conceptId] ?? '—' }}</td>
-              <td
-                class="px-4 py-3 border-b border-slate-200 align-middle font-bold"
-                :class="tx.type === 'ingreso' ? 'text-emerald-500' : 'text-red-500'"
-              >{{ fmt.currency(tx.amount) }}</td>
-              <td class="px-4 py-3 border-b border-slate-200 align-middle">
-                <span class="tag">
-                  {{ PERIODICITIES[tx.periodicity] }}{{ tx.periodicityMultiplier > 1 ? ` x${tx.periodicityMultiplier}` : '' }}
-                </span>
-              </td>
-              <td class="px-4 py-3 border-b border-slate-200 align-middle">
+      <template v-else>
+        <!-- Mobile cards -->
+        <div class="md:hidden divide-y divide-slate-100">
+          <div v-for="tx in filteredTx" :key="tx.id" class="flex items-start gap-3 px-4 py-3 hover:bg-slate-50">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-0.5">
+                <span class="badge" :style="{ background: TYPES[tx.type]?.color }">{{ TYPES[tx.type]?.label || tx.type }}</span>
+                <span class="text-[0.72rem] text-slate-400">{{ fmt.date(tx.date) }}</span>
+              </div>
+              <div class="text-sm font-medium text-slate-800 truncate">{{ conceptsMap[tx.conceptId] ?? '—' }}</div>
+              <div class="flex flex-wrap items-center gap-x-1.5 mt-0.5 text-[0.72rem] text-slate-400">
+                <span>{{ catsMap[tx.categoryId]?.name ?? '—' }}</span>
                 <template v-if="banksMap[tx.bankId]">
-                  <span
-                    class="inline-block w-2 h-2 rounded-full align-middle mr-1"
-                    :style="{ background: banksMap[tx.bankId].color }"
-                  ></span>
-                  {{ banksMap[tx.bankId].name }}
+                  <span>·</span>
+                  <span class="inline-flex items-center gap-1">
+                    <span class="inline-block w-1.5 h-1.5 rounded-full" :style="{ background: banksMap[tx.bankId].color }"></span>
+                    {{ banksMap[tx.bankId].name }}
+                  </span>
                 </template>
-                <template v-else>—</template>
-              </td>
-              <td class="px-4 py-3 border-b border-slate-200 align-middle">
-                <div class="flex gap-1.5">
-                  <button class="btn btn-sm btn-secondary" title="Editar" @click="openEdit(tx)">✏️</button>
-                  <button class="btn btn-sm btn-danger"    title="Eliminar" @click="deleteTx(tx)">🗑️</button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+                <span>·</span>
+                <span>{{ PERIODICITIES[tx.periodicity] }}{{ tx.periodicityMultiplier > 1 ? ` x${tx.periodicityMultiplier}` : '' }}</span>
+              </div>
+            </div>
+            <div class="flex-shrink-0 text-right">
+              <div class="font-bold text-sm mb-1.5" :class="tx.type === 'ingreso' ? 'text-emerald-500' : 'text-red-500'">
+                {{ fmt.currency(tx.amount) }}
+              </div>
+              <div class="flex gap-1 justify-end">
+                <button class="btn btn-sm btn-secondary" title="Editar" @click="openEdit(tx)">✏️</button>
+                <button class="btn btn-sm btn-danger" title="Eliminar" @click="deleteTx(tx)">🗑️</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Desktop table -->
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full border-collapse text-sm">
+            <thead>
+              <tr>
+                <th
+                  class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap cursor-pointer select-none hover:text-indigo-500"
+                  @click="toggleSort('date')"
+                >Fecha{{ sortIndicator('date') }}</th>
+                <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Tipo</th>
+                <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Categoría</th>
+                <th
+                  class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap cursor-pointer select-none hover:text-indigo-500"
+                  @click="toggleSort('concept')"
+                >Concepto{{ sortIndicator('concept') }}</th>
+                <th
+                  class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap cursor-pointer select-none hover:text-indigo-500"
+                  @click="toggleSort('amount')"
+                >Importe{{ sortIndicator('amount') }}</th>
+                <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Periodicidad</th>
+                <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Banco</th>
+                <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="tx in filteredTx" :key="tx.id" class="hover:bg-slate-50">
+                <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ fmt.date(tx.date) }}</td>
+                <td class="px-4 py-3 border-b border-slate-200 align-middle">
+                  <span class="badge" :style="{ background: TYPES[tx.type]?.color }">
+                    {{ TYPES[tx.type]?.label || tx.type }}
+                  </span>
+                </td>
+                <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ catsMap[tx.categoryId]?.name || '—' }}</td>
+                <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ conceptsMap[tx.conceptId] ?? '—' }}</td>
+                <td
+                  class="px-4 py-3 border-b border-slate-200 align-middle font-bold"
+                  :class="tx.type === 'ingreso' ? 'text-emerald-500' : 'text-red-500'"
+                >{{ fmt.currency(tx.amount) }}</td>
+                <td class="px-4 py-3 border-b border-slate-200 align-middle">
+                  <span class="tag">
+                    {{ PERIODICITIES[tx.periodicity] }}{{ tx.periodicityMultiplier > 1 ? ` x${tx.periodicityMultiplier}` : '' }}
+                  </span>
+                </td>
+                <td class="px-4 py-3 border-b border-slate-200 align-middle">
+                  <template v-if="banksMap[tx.bankId]">
+                    <span
+                      class="inline-block w-2 h-2 rounded-full align-middle mr-1"
+                      :style="{ background: banksMap[tx.bankId].color }"
+                    ></span>
+                    {{ banksMap[tx.bankId].name }}
+                  </template>
+                  <template v-else>—</template>
+                </td>
+                <td class="px-4 py-3 border-b border-slate-200 align-middle">
+                  <div class="flex gap-1.5">
+                    <button class="btn btn-sm btn-secondary" title="Editar" @click="openEdit(tx)">✏️</button>
+                    <button class="btn btn-sm btn-danger"    title="Eliminar" @click="deleteTx(tx)">🗑️</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
     </div>
 
     <!-- Modal añadir / editar -->
