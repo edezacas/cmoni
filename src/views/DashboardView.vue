@@ -109,6 +109,7 @@
           <tr>
             <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Fecha</th>
             <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Tipo</th>
+            <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Categoría</th>
             <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Concepto</th>
             <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Importe</th>
           </tr>
@@ -121,6 +122,7 @@
                 {{ TYPES[tx.type]?.label }}
               </span>
             </td>
+            <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">{{ catsMap[tx.categoryId]?.name ?? '—' }}</td>
             <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">{{ conceptsMap[tx.conceptId] ?? '—' }}</td>
             <td
               class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0 font-bold"
