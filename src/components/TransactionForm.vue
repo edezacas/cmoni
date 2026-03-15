@@ -91,7 +91,7 @@
         <label class="text-sm font-semibold text-slate-800">¿Desde cuándo aplica el cambio?</label>
         <input v-model="futureStartDate" type="date" class="input" required>
       </div>
-      <div class="flex justify-end gap-2">
+      <div class="flex flex-wrap justify-end gap-2">
         <button type="button" class="btn btn-secondary" @click="$emit('cancel')">Cancelar</button>
         <button
           v-if="!pendingFuture"
@@ -123,7 +123,7 @@
     </div>
 
     <!-- Default single button: new transaction or editing a one-off -->
-    <div v-else class="flex justify-end gap-2 pt-2 border-t border-slate-200 mt-1">
+    <div v-else class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-200 mt-1">
       <button type="button" class="btn btn-secondary" @click="$emit('cancel')">Cancelar</button>
       <button type="submit" class="btn btn-primary" :disabled="!canSubmit">
         {{ tx ? 'Guardar cambios' : 'Añadir movimiento' }}
