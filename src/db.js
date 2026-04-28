@@ -169,8 +169,8 @@ export async function seedInitialData() {
     await supabase.from('banks').insert([
         {name: 'Santander', color: '#EC0000', user_id: uid},
         {name: 'CaixaBank', color: '#007BC4', user_id: uid},
-        {name: 'Revolut', color: '#191C1F', user_id: uid},
-        {name: 'EBN Banco', color: '#FF6B35', user_id: uid},
+        {name: 'BBVA', color: '#191C1F', user_id: uid},
+        {name: 'ING Direct', color: '#FF6B35', user_id: uid},
     ])
 
     await supabase.from('categories').insert([
