@@ -286,11 +286,15 @@ const recent = computed(() => {
 
   // Vista anual: agrupar las ocurrencias de cada movimiento recurrente en una
   // sola fila con el importe anual, en vez de una fila por ocurrencia mensual.
+  // Se agrupa por concepto (no por id) para fusionar también transacciones
+  // distintas que comparten concepto pero cubren periodos diferentes.
+  // Sin concepto asignado, se agrupa por id para no mezclar movimientos sueltos.
   const grouped = new Map()
   for (const tx of sorted) {
-    const existing = grouped.get(tx.id)
+    const key = tx.conceptId ?? `id:${tx.id}`
+    const existing = grouped.get(key)
     if (existing) existing.amount += tx.amount || 0
-    else grouped.set(tx.id, { ...tx })
+    else grouped.set(key, { ...tx })
   }
   return [...grouped.values()]
 })
