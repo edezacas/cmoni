@@ -100,14 +100,38 @@
         <span>Movimientos — {{ periodLabel }} {{ selYear }}</span>
         <RouterLink :to="{ path: '/movimientos', query: { month: selMonth, year: selYear } }" class="btn btn-sm btn-primary">Gestionar</RouterLink>
       </div>
-      <p v-if="recent.length === 0" class="py-10 px-6 text-center text-slate-500 text-sm">
-        Sin movimientos{{ selMonth === 0 ? ' este año' : ' este mes' }}.
-        <RouterLink :to="{ path: '/movimientos', query: { month: selMonth, year: selYear } }">Añadir uno</RouterLink>.
+      <!-- Filtros de movimientos -->
+      <div class="bg-white shadow-sm overflow-hidden px-5 py-4 mb-4">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
+          <select v-model="filters.type" class="input">
+            <option value="">Todos los tipos</option>
+            <option v-for="(v, k) in TYPES" :key="k" :value="k">{{ v.label }}</option>
+          </select>
+          <select v-model="filters.categoryId" class="input" @change="filters.conceptId = ''">
+            <option value="">Todas las categorías</option>
+            <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
+          </select>
+          <select v-model="filters.conceptId" class="input">
+            <option value="">Todos los conceptos</option>
+            <option v-for="c in filterConcepts" :key="c.id" :value="c.id">{{ c.name }}</option>
+          </select>
+          <select v-model="filters.bankId" class="input">
+            <option value="">Todos los bancos</option>
+            <option v-for="b in banks" :key="b.id" :value="b.id">{{ b.name }}</option>
+          </select>
+        </div>
+      </div>
+      <p v-if="filteredRecent.length === 0" class="py-10 px-6 text-center text-slate-500 text-sm">
+        <template v-if="recent.length === 0">
+          Sin movimientos{{ selMonth === 0 ? ' este año' : ' este mes' }}.
+          <RouterLink :to="{ path: '/movimientos', query: { month: selMonth, year: selYear } }">Añadir uno</RouterLink>.
+        </template>
+        <template v-else>No hay movimientos con los filtros seleccionados.</template>
       </p>
       <template v-else>
         <!-- Mobile cards -->
         <div class="md:hidden divide-y divide-slate-100">
-          <div v-for="tx in recent" :key="tx.id" class="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
+          <div v-for="tx in filteredRecent" :key="tx.id" class="flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
             <div class="flex-1 min-w-0">
               <div class="flex items-center gap-2 mb-0.5">
                 <span class="badge" :style="{ background: TYPES[tx.type]?.color }">{{ TYPES[tx.type]?.label }}</span>
@@ -144,7 +168,7 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="tx in recent" :key="tx.id" class="hover:bg-slate-50">
+              <tr v-for="tx in filteredRecent" :key="tx.id" class="hover:bg-slate-50">
                 <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">{{ fmt.date(tx.date) }}</td>
                 <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">
                   <span class="badge" :style="{ background: TYPES[tx.type]?.color }">
@@ -179,7 +203,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, reactive, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { RouterLink } from 'vue-router'
 import Chart from 'chart.js/auto'
 import { db }                    from '../db.js'
@@ -270,6 +294,24 @@ const recent = computed(() => {
   }
   return [...grouped.values()]
 })
+
+const filters = reactive({ type: '', categoryId: '', conceptId: '', bankId: '' })
+
+const filterConcepts = computed(() =>
+  filters.categoryId
+    ? concepts.value.filter((c) => c.category_id === Number(filters.categoryId))
+    : concepts.value
+)
+
+const filteredRecent = computed(() =>
+  recent.value.filter((tx) => {
+    if (filters.type       && tx.type       !== filters.type)               return false
+    if (filters.categoryId && tx.categoryId !== Number(filters.categoryId)) return false
+    if (filters.conceptId  && tx.conceptId  !== Number(filters.conceptId))  return false
+    if (filters.bankId     && tx.bankId     !== Number(filters.bankId))     return false
+    return true
+  })
+)
 
 const banksMap = computed(() =>
   Object.fromEntries(banks.value.map((b) => [b.id, b]))
