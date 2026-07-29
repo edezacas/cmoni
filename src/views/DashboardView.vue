@@ -256,9 +256,20 @@ const yearMonthly = computed(() =>
   })
 )
 
-const recent = computed(() =>
-  [...monthTx.value].sort((a, b) => new Date(b.date) - new Date(a.date))
-)
+const recent = computed(() => {
+  const sorted = [...monthTx.value].sort((a, b) => new Date(b.date) - new Date(a.date))
+  if (selMonth.value !== 0) return sorted
+
+  // Vista anual: agrupar las ocurrencias de cada movimiento recurrente en una
+  // sola fila con el importe anual, en vez de una fila por ocurrencia mensual.
+  const grouped = new Map()
+  for (const tx of sorted) {
+    const existing = grouped.get(tx.id)
+    if (existing) existing.amount += tx.amount || 0
+    else grouped.set(tx.id, { ...tx })
+  }
+  return [...grouped.values()]
+})
 
 const banksMap = computed(() =>
   Object.fromEntries(banks.value.map((b) => [b.id, b]))
