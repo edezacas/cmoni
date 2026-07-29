@@ -114,7 +114,16 @@
                 <span class="text-[0.72rem] text-slate-400">{{ fmt.date(tx.date) }}</span>
               </div>
               <div class="text-sm font-medium text-slate-800 truncate">{{ conceptsMap[tx.conceptId] ?? '—' }}</div>
-              <div class="text-[0.72rem] text-slate-400 mt-0.5">{{ catsMap[tx.categoryId]?.name ?? '—' }}</div>
+              <div class="text-[0.72rem] text-slate-400 mt-0.5 flex items-center gap-1">
+                <span>{{ catsMap[tx.categoryId]?.name ?? '—' }}</span>
+                <template v-if="banksMap[tx.bankId]">
+                  <span>·</span>
+                  <span class="inline-flex items-center gap-1">
+                    <span class="inline-block w-1.5 h-1.5 rounded-full" :style="{ background: banksMap[tx.bankId].color }"></span>
+                    {{ banksMap[tx.bankId].name }}
+                  </span>
+                </template>
+              </div>
             </div>
             <div class="font-bold text-sm flex-shrink-0" :class="tx.type === 'ingreso' ? 'text-emerald-500' : 'text-red-500'">
               {{ fmt.currency(tx.amount) }}
@@ -130,6 +139,7 @@
                 <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Tipo</th>
                 <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Categoría</th>
                 <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Concepto</th>
+                <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Banco</th>
                 <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Importe</th>
               </tr>
             </thead>
@@ -143,6 +153,16 @@
                 </td>
                 <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">{{ catsMap[tx.categoryId]?.name ?? '—' }}</td>
                 <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">{{ conceptsMap[tx.conceptId] ?? '—' }}</td>
+                <td class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0">
+                  <template v-if="banksMap[tx.bankId]">
+                    <span
+                      class="inline-block w-2 h-2 rounded-full align-middle mr-1"
+                      :style="{ background: banksMap[tx.bankId].color }"
+                    ></span>
+                    {{ banksMap[tx.bankId].name }}
+                  </template>
+                  <template v-else>—</template>
+                </td>
                 <td
                   class="px-4 py-3 text-left border-b border-slate-200 align-middle last:border-b-0 font-bold"
                   :class="tx.type === 'ingreso' ? 'text-emerald-500' : 'text-red-500'"
