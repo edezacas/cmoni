@@ -1,6 +1,6 @@
 {
   "name": "cmoni",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "cMoni — SPA de finanzas personales con Vite + Dexie.js + Chart.js",
   "type": "module",
   "scripts": {
