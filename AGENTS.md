@@ -7,16 +7,16 @@ SPA de finanzas personales: registra ingresos, gastos, ahorro e inversión, mues
 ## Stack
 
 - Vue 3.5 (Composition API, `<script setup>`), Vue Router 5 en modo hash
-- Vite 6 (`base: './'`), Tailwind CSS 4 vía `@tailwindcss/vite`
+- pnpm 11 (versión fijada en `packageManager`), Vite 6 (`base: './'`), Tailwind CSS 4 vía `@tailwindcss/vite`
 - Supabase (`@supabase/supabase-js` 2): PostgreSQL con RLS + Auth email/contraseña
 - Chart.js 4
 
 ## Commands
 
 ```bash
-npm run dev      # localhost:5173
-npm run build    # → dist/
-npm run preview  # sirve dist/
+pnpm dev         # localhost:5173
+pnpm build       # → dist/
+pnpm preview     # sirve dist/
 python3 scripts/xlsx_to_cmoni.py [año]   # Excel → docs/cmoni_import.json (requiere openpyxl)
 ```
 
@@ -44,4 +44,5 @@ No hay tests ni linter configurados.
 - Tras el login, `App.vue` ejecuta `seedInitialData()` (bancos y categorías por defecto si el usuario no tiene ninguno).
 - Hash routing: Netlify no necesita `netlify.toml` para redirecciones. Variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en `.env` (local, ver `.env.example`) o en Netlify → Environment variables.
 - Supabase (plan gratuito) pausa el proyecto tras ~7 días sin actividad. `.github/workflows/supabase-keepalive.yml` lo evita con una consulta diaria; necesita los secrets `SUPABASE_URL` y `SUPABASE_ANON_KEY` en GitHub y solo se ejecuta desde la rama por defecto.
+- pnpm 11 bloquea los scripts de instalación de las dependencias y falla si alguno está pendiente de aprobar. Las aprobadas van en `allowBuilds` de `pnpm-workspace.yaml` (hoy solo `esbuild`); al añadir una dependencia que lo necesite, `pnpm approve-builds <paquete>`.
 - La `description` de `package.json` menciona Dexie.js, que ya no se usa.

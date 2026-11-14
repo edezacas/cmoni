@@ -16,7 +16,7 @@ Personal finance SPA for tracking income, expenses, savings and investments, vis
 
 ## Prerequisites
 
-- Node.js
+- Node.js and [pnpm](https://pnpm.io) (version pinned in `package.json` → `packageManager`)
 - A [Supabase](https://supabase.com) project (free tier is enough)
 
 ## Getting started
@@ -24,7 +24,7 @@ Personal finance SPA for tracking income, expenses, savings and investments, vis
 1. Install dependencies:
 
    ```bash
-   npm install
+   pnpm install
    ```
 
 2. Copy `.env.example` to `.env` and fill in the values from your Supabase project (Project Settings > API):
@@ -43,15 +43,15 @@ Personal finance SPA for tracking income, expenses, savings and investments, vis
 4. Start the dev server:
 
    ```bash
-   npm run dev
+   pnpm dev
    ```
 
 ## Commands
 
 ```bash
-npm run dev      # Development server (localhost:5173)
-npm run build    # Production build → dist/
-npm run preview  # Preview the dist/ build locally
+pnpm dev         # Development server (localhost:5173)
+pnpm build       # Production build → dist/
+pnpm preview     # Preview the dist/ build locally
 ```
 
 ## File structure
@@ -127,7 +127,7 @@ Generates `docs/cmoni_import.json` (defaults to year 2024).
 
 ## Deployment (Netlify)
 
-- Build command: `npm run build`
+- Build command: `pnpm build` (Netlify detects pnpm from `pnpm-lock.yaml` and `packageManager`)
 - Publish directory: `dist`
 - Hash-based routing (`#/route`) → no `netlify.toml` needed for redirects
 - Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Netlify → Environment variables
