@@ -50,6 +50,7 @@
           </label>
           <button class="btn btn-sm btn-danger" @click="handleSignOut">Cerrar sesión</button>
           </div>
+          <p class="text-[0.7rem] text-slate-400 text-center">v{{ appVersion }}</p>
         </div>
       </nav>
 
@@ -103,6 +104,7 @@ const toast  = useToast()
 const { user, loading, isAuthenticated, isSuperAdmin, activeRole, signOut } = useAuth()
 
 const sidebarOpen = ref(false)
+const appVersion  = __APP_VERSION__
 
 const USER_LINKS = [
   { to: '/',            icon: '📊', label: 'Resumen'     },
