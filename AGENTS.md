@@ -43,4 +43,5 @@ No hay tests ni linter configurados.
 - Los roles están en `profiles.roles` (array). Las rutas admin dependen del **rol activo** (`activeRole`, persistido en `localStorage`), no solo de tener el rol `superadmin`.
 - Tras el login, `App.vue` ejecuta `seedInitialData()` (bancos y categorías por defecto si el usuario no tiene ninguno).
 - Hash routing: Netlify no necesita `netlify.toml` para redirecciones. Variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en `.env` (local, ver `.env.example`) o en Netlify → Environment variables.
+- Supabase (plan gratuito) pausa el proyecto tras ~7 días sin actividad. `.github/workflows/supabase-keepalive.yml` lo evita con una consulta diaria; necesita los secrets `SUPABASE_URL` y `SUPABASE_ANON_KEY` en GitHub y solo se ejecuta desde la rama por defecto.
 - La `description` de `package.json` menciona Dexie.js, que ya no se usa.
