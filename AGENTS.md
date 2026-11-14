@@ -1,0 +1,46 @@
+# cMoni — AGENTS.md
+
+## Overview
+
+SPA de finanzas personales: registra ingresos, gastos, ahorro e inversión, muestra el balance mensual con gráficas y gestiona bancos, categorías y conceptos propios. Los datos viven en Supabase y cada usuario solo ve los suyos. Sustituye a la hoja `docs/Finanzas_Personales_v3.xlsx`, de la que derivan categorías, bancos y conceptos. Objetivo: coste mínimo (free tier de Supabase + Netlify) y sin servidor propio.
+
+## Stack
+
+- Vue 3.5 (Composition API, `<script setup>`), Vue Router 5 en modo hash
+- Vite 6 (`base: './'`), Tailwind CSS 4 vía `@tailwindcss/vite`
+- Supabase (`@supabase/supabase-js` 2): PostgreSQL con RLS + Auth email/contraseña
+- Chart.js 4
+
+## Commands
+
+```bash
+npm run dev      # localhost:5173
+npm run build    # → dist/
+npm run preview  # sirve dist/
+python3 scripts/xlsx_to_cmoni.py [año]   # Excel → docs/cmoni_import.json (requiere openpyxl)
+```
+
+No hay tests ni linter configurados.
+
+## Structure
+
+- `src/db.js` — capa de servicio sobre Supabase, mapeo camelCase↔snake_case (`txToApp`/`txToDB`), `seedInitialData`, `exportData`/`importData`
+- `src/recurrence.js` — `expandTransactions()`: expande movimientos recurrentes en ocurrencias virtuales por año/mes
+- `src/composables/` — `useAuth` (sesión, roles, rol activo) y `useToast`, singletons de módulo (no Pinia)
+- `src/views/` — Auth, Dashboard, Transactions, Banks, Categories, Admin (solo superadmin)
+- `src/components/` — `AppModal`, `AppToast`, `TransactionForm`, `RoleSwitcher`
+- `src/router.js` — rutas + guard de sesión y de rol admin
+- `supabase/schema.sql` — schema base; `supabase/migrations/` — cambios incrementales numerados
+- `scripts/` — conversión del Excel al JSON importable
+
+## Gotchas
+
+- Las vistas nunca llaman a Supabase directamente: siempre pasan por `db.js`. Cualquier columna nueva de `transactions` se añade en `txToApp` y en `txToDB`.
+- `db.js` obtiene el `user_id` con `supabase.auth.getUser()` en cada escritura; el aislamiento entre usuarios lo garantiza RLS, así que toda tabla nueva necesita `user_id` y su política `*_own`.
+- `getSession()` solo se llama una vez, en `useAuth.js`; el router espera a `sessionReady`. Llamarlo en otro sitio provoca contención del Web Lock de Supabase.
+- Un movimiento recurrente es **un solo registro por serie** (`date`, `end_date`, `periodicity`, `periodicity_multiplier`, `repeats_annually`). Dashboard y Movimientos trabajan sobre la expansión de `expandTransactions()`; las ocurrencias comparten el `id` del registro original, así que editar o borrar una afecta a toda la serie.
+- `schema.sql` no es solo el schema inicial: al final lleva `alter table` añadidos después. Para montar una base nueva se aplica `schema.sql` y luego cada migración en orden, a mano (SQL Editor). No hay Supabase CLI configurado.
+- Los roles están en `profiles.roles` (array). Las rutas admin dependen del **rol activo** (`activeRole`, persistido en `localStorage`), no solo de tener el rol `superadmin`.
+- Tras el login, `App.vue` ejecuta `seedInitialData()` (bancos y categorías por defecto si el usuario no tiene ninguno).
+- Hash routing: Netlify no necesita `netlify.toml` para redirecciones. Variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en `.env` (local, ver `.env.example`) o en Netlify → Environment variables.
+- La `description` de `package.json` menciona Dexie.js, que ya no se usa.
