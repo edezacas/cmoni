@@ -52,6 +52,7 @@ Personal finance SPA for tracking income, expenses, savings and investments, vis
 pnpm dev         # Development server (localhost:5173)
 pnpm build       # Production build → dist/
 pnpm preview     # Preview the dist/ build locally
+pnpm test        # Run the Vitest suite once
 ```
 
 ## File structure

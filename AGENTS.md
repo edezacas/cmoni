@@ -17,10 +17,11 @@ SPA de finanzas personales: registra ingresos, gastos, ahorro e inversión, mues
 pnpm dev         # localhost:5173
 pnpm build       # → dist/
 pnpm preview     # sirve dist/
+pnpm test        # Vitest (una pasada)
 python3 scripts/xlsx_to_cmoni.py [año]   # Excel → docs/cmoni_import.json (requiere openpyxl)
 ```
 
-No hay tests ni linter configurados.
+Tests con Vitest junto al código (`src/*.test.js`); hoy solo cubren `recurrence.js`. No hay linter.
 
 ## Structure
 

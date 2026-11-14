@@ -19,6 +19,12 @@ function toISO(d) {
     return `${y}-${m}-${day}`
 }
 
+/** Moves a Date to another year; 29 February becomes 28 February in non-leap years. */
+function shiftToYear(d, year) {
+    const month = d.getMonth() + 1
+    return new Date(year, month - 1, Math.min(d.getDate(), daysInMonth(year, month)))
+}
+
 /**
  * For a transaction with repeatsAnnually=true, returns the effective
  * [effStart, effEnd] for the given year by shifting the original pattern.
@@ -29,13 +35,7 @@ function annualRange(tx, year) {
     if (year < origStart.getFullYear()) return null
     const origEnd = new Date(tx.endDate + 'T00:00:00')
 
-    const effStart = new Date(origStart)
-    effStart.setFullYear(year)
-
-    const effEnd = new Date(origEnd)
-    effEnd.setFullYear(year)
-
-    return { effStart, effEnd }
+    return { effStart: shiftToYear(origStart, year), effEnd: shiftToYear(origEnd, year) }
 }
 
 /** Returns the number of whole days between two Date objects (a − b). */
