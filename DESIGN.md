@@ -22,6 +22,8 @@ Los tokens están en `src/assets/styles.css` (`@theme`) y se usan como clases de
 | `aside` | #2E5AA8 | Ahorro e inversión («Apartado») |
 | `warn-wash` / `warn-ink` | #FFF4D6 / #6B4800 | Avisos de la copia |
 
+En modo oscuro (según el sistema, `prefers-color-scheme`) los mismos tokens cambian de valor: papel #121211, tinta #F1F1ED, `accent-ink` se aclara a #FF8A57 para seguir pasando AA, e ingresos y apartado a #5CC98A y #8EADEB. Hay tokens propios para lo que en claro era blanco o fijo: `surface` (campos y botones secundarios), `hover`, `faint` (asa y textos de ejemplo), `on-ink` (texto sobre tinta), `accent-strong` (rellenos naranjas con texto blanco) y `toast`. Ningún componente usa `bg-white` ni colores escritos a mano; la gráfica lee los tokens al dibujarse y se redibuja al cambiar el modo.
+
 Reglas:
 - El naranja `accent` no lleva texto encima, salvo el ＋ (un icono grueso, a unos 3,3:1). Un botón con texto va en `ink`, o en `accent-ink` si es el «Añadir» del escritorio o una acción de eliminar.
 - Los gastos van en tinta, no en rojo: son lo normal. El rojo-naranja se reserva para acciones y para un saldo negativo.
@@ -50,7 +52,7 @@ Atkinson Hyperlegible Next (texto) y Atkinson Hyperlegible Mono (cifras), servid
 - `.btn` (44px) con las variantes `-primary` (tinta), `-secondary` (blanco con borde), `-danger`, `-ghost` y `-icon`; el botón principal de un panel mide 56px.
 - `.chip` (40px, redondo): un filtro activo se pinta en tinta, con `aria-pressed`.
 - El selector de tipo es un grupo de cuatro botones sobre `field`, con el elegido en tinta.
-- Los avisos (toast): uno cada vez, en tinta con un icono, encima de la barra inferior. Los errores van en `accent-ink`, duran 6 s y llevan `role="alert"`.
+- Los avisos (toast): uno cada vez, oscuros en los dos modos, con un icono y un botón para cerrarlos, encima de la barra inferior. Pueden llevar una acción, como «Deshacer». Los errores van en `accent-strong`, duran 6 s y llevan `role="alert"`.
 - Iconos: `AppIcon`, SVG de trazo 1,8 en una cuadrícula de 24. Nunca emoji.
 
 ## Movimiento
@@ -60,5 +62,6 @@ Un solo momento con intención: el panel sube con `cubic-bezier(.16,1,.3,1)` en 
 ## Interacción
 
 - En Movimientos, tocar una fila la edita. Deslizarla a la izquierda muestra «Editar» y «Borrar».
-- Antes de cambiar o borrar un fijo se pregunta a qué ocurrencias afecta. Cualquier eliminación se confirma en el diálogo de la app, nunca con `confirm()` (`useConfirm`).
+- Antes de cambiar o borrar un fijo se pregunta a qué ocurrencias afecta.
+- Borrar un movimiento no pide confirmación: se borra y aparece «Deshacer» durante 6 s, que lo devuelve tal como estaba. Borrar un banco, una categoría o restaurar una copia sí se confirma, en el diálogo de la app y nunca con `confirm()` (`useConfirm`).
 - Los errores del formulario solo aparecen al intentar guardar. Si aparecieran antes, el panel crecería hacia arriba y movería lo que se iba a tocar.

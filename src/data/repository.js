@@ -91,6 +91,15 @@ export function repository(db) {
 
             /** Leaves one occurrence out of a recurring series. */
             skipOccurrence: skip,
+            /** Puts a transaction back exactly as it was, with its id, whether it was changed or deleted. */
+            restore(tx) {
+                const row = {...txToDB(tx), id: tx.id}
+                const cols = Object.keys(row).filter((c) => row[c] !== undefined)
+                db.exec({
+                    sql: `INSERT OR REPLACE INTO transactions (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
+                    bind: cols.map((c) => row[c]),
+                })
+            },
 
             /** Leaves one occurrence out of a series and records `data` in its place. */
             replaceOccurrence(id, date, data) {

@@ -65,6 +65,37 @@ describe('transactions', () => {
     })
 })
 
+describe('restoring a transaction, to undo a change', () => {
+    const series = {...tx, periodicityMultiplier: 1, repeatsAnnually: false, date: '2026-01-15', endDate: null}
+    const saved = () => repo.transactions.getAll()
+
+    it('brings back a deleted transaction with its id, so occurrences keep pointing at it', () => {
+        repo.transactions.add(series)
+        const [before] = saved()
+        repo.transactions.delete(before.id)
+        repo.transactions.restore(before)
+        expect(saved()).toEqual([before])
+    })
+
+    it('undoes skipping a date or ending a series', () => {
+        repo.transactions.add(series)
+        const [before] = saved()
+        repo.transactions.skipOccurrence(before.id, '2026-03-15')
+        repo.transactions.endBefore(before.id, '2026-05-15')
+        repo.transactions.restore(before)
+        expect(saved()).toEqual([before])
+    })
+
+    it('restores a series that ending it before its first date deleted', () => {
+        repo.transactions.add(series)
+        const [before] = saved()
+        repo.transactions.endBefore(before.id, '2026-01-15')
+        expect(saved()).toEqual([])
+        repo.transactions.restore(before)
+        expect(saved()).toEqual([before])
+    })
+})
+
 describe('one occurrence of a recurring transaction', () => {
     const series = {...tx, periodicityMultiplier: 1, repeatsAnnually: false, date: '2026-01-15', endDate: '2026-06-15'}
     const saved = () => repo.transactions.getAll()

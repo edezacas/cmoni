@@ -55,5 +55,5 @@ function step(delta) {
 
 <style scoped>
 @reference "../assets/styles.css";
-.pick { @apply appearance-none bg-transparent border-0 h-11 px-1 cursor-pointer rounded-lg hover:bg-wash focus:outline-none; font-family: inherit; }
+.pick { @apply appearance-none bg-transparent border-0 h-11 px-1.5 cursor-pointer rounded-lg hover:bg-wash focus:outline-none; font-family: inherit; field-sizing: content; }
 </style>

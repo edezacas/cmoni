@@ -25,7 +25,7 @@
       <nav aria-label="Principal" class="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col border-r border-line bg-paper z-[200]">
         <div class="px-6 pt-6 pb-4 text-2xl font-bold tracking-tight">cMoni</div>
         <div class="px-4 pb-3">
-          <button class="btn btn-block h-12 rounded-xl bg-accent-ink text-white hover:bg-accent-deep" @click="sheet.add()">
+          <button class="btn btn-block h-12 rounded-xl bg-accent-strong text-white hover:bg-accent-deep" @click="sheet.add()">
             <AppIcon name="plus" :size="20" :stroke="2.4" />Añadir
           </button>
         </div>
@@ -52,7 +52,7 @@
       <!-- Contenido principal -->
       <main class="md:ml-60 px-4 md:px-10 pt-[max(1rem,env(safe-area-inset-top))] md:pt-8
                    pb-[calc(110px+env(safe-area-inset-bottom))] md:pb-12 max-w-[1100px]">
-        <div v-if="needRefresh" class="md:hidden flex items-center justify-between gap-3 rounded-xl bg-ink text-white px-4 py-2 mb-3 text-sm">
+        <div v-if="needRefresh" class="md:hidden flex items-center justify-between gap-3 rounded-xl bg-ink text-on-ink px-4 py-2 mb-3 text-sm">
           Hay una versión nueva de cMoni.
           <button class="font-bold underline underline-offset-2 min-h-11" @click="updateServiceWorker()">Actualizar</button>
         </div>

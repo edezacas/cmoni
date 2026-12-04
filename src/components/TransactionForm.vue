@@ -5,7 +5,7 @@
       <button
         v-for="(v, k) in TYPES" :key="k" type="button"
         class="h-10 rounded-[9px] text-sm transition-colors"
-        :class="form.type === k ? 'bg-ink text-white font-bold' : 'text-ink font-medium hover:bg-white/60'"
+        :class="form.type === k ? 'bg-ink text-on-ink font-bold' : 'text-ink font-medium hover:bg-surface/60'"
         :aria-pressed="form.type === k"
         @click="setType(k)"
       >{{ v.label }}</button>
@@ -18,7 +18,7 @@
         <span class="flex items-baseline gap-1.5">
           <input
             v-model="amountText"
-            class="num w-full min-w-0 bg-transparent border-0 p-0 text-[52px] leading-tight font-medium tracking-[-0.04em] focus:outline-none placeholder:text-[#C9C9C4]"
+            class="num w-full min-w-0 bg-transparent border-0 p-0 text-[52px] leading-tight font-medium tracking-[-0.04em] focus:outline-none placeholder:text-faint"
             inputmode="decimal" autocomplete="off" placeholder="0,00"
             :autofocus="!tx || undefined"
             :aria-invalid="!!amountError"
@@ -38,7 +38,7 @@
           class="h-11 px-4 rounded-full border text-[15px] transition-colors"
           :class="form.conceptId === r.conceptId
             ? 'border-2 border-accent bg-accent-wash text-accent-deep font-bold'
-            : 'border-line bg-white text-ink hover:bg-wash'"
+            : 'border-line bg-surface text-ink hover:bg-wash'"
           :aria-pressed="form.conceptId === r.conceptId"
           @click="pickRecent(r)"
         >{{ conceptName(r.conceptId) }}</button>
@@ -86,7 +86,7 @@
           <span class="text-muted">Cada</span>
           <span class="flex items-center gap-2">
             <input v-model.number="form.periodicityMultiplier" type="number" min="1" inputmode="numeric"
-                   class="num w-16 h-9 rounded-lg bg-field text-center text-[15px] focus:outline-none focus:bg-white focus:ring-2 focus:ring-ink">
+                   class="num w-16 h-9 rounded-lg bg-field text-center text-[15px] focus:outline-none focus:bg-surface focus:ring-2 focus:ring-ink">
             <span>{{ UNITS[form.periodicity][form.periodicityMultiplier > 1 ? 1 : 0] }}</span>
           </span>
         </label>
@@ -101,7 +101,7 @@
       </template>
       <label class="row">
         <span class="text-muted">Notas</span>
-        <input v-model="form.notes" type="text" class="row-select placeholder:text-[#9A9A96]" placeholder="Opcional">
+        <input v-model="form.notes" type="text" class="row-select placeholder:text-muted" placeholder="Opcional">
       </label>
     </div>
 

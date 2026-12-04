@@ -151,26 +151,29 @@ function drawChart() {
   const months = Array.from({ length: 12 }, (_, i) => monthTotals(expandTransactions(allTx.value, selYear.value, i + 1)))
   chart?.destroy()
   if (!chartRef.value) return
-  const font = { family: getComputedStyle(document.documentElement).fontFamily, size: 12 }
+  // Colours from the theme tokens, so the chart follows light and dark mode.
+  const css = getComputedStyle(document.documentElement)
+  const v = (name) => css.getPropertyValue(`--color-${name}`).trim()
+  const font = { family: css.fontFamily, size: 12 }
   chart = new Chart(chartRef.value, {
     type: 'bar',
     data: {
       labels: MONTHS.map((m) => (window.innerWidth < 640 ? m[0] : m.slice(0, 3))),
       datasets: [
-        { label: 'Ingresos', data: months.map((m) => m.ingreso), backgroundColor: '#1E7A43', borderRadius: 3, barPercentage: 0.8, categoryPercentage: 0.7 },
-        { label: 'Gastos',   data: months.map((m) => m.gasto),   backgroundColor: '#111111', borderRadius: 3, barPercentage: 0.8, categoryPercentage: 0.7 },
+        { label: 'Ingresos', data: months.map((m) => m.ingreso), backgroundColor: v('income'), borderRadius: 3, barPercentage: 0.8, categoryPercentage: 0.7 },
+        { label: 'Gastos',   data: months.map((m) => m.gasto),   backgroundColor: v('ink'), borderRadius: 3, barPercentage: 0.8, categoryPercentage: 0.7 },
       ],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { position: 'bottom', align: 'start', labels: { boxWidth: 10, boxHeight: 10, color: '#5F5F5F', font } },
+        legend: { position: 'bottom', align: 'start', labels: { boxWidth: 10, boxHeight: 10, color: v('muted'), font } },
         tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${fmt.currency(ctx.raw)}` } },
       },
       scales: {
-        x: { grid: { display: false }, ticks: { color: '#5F5F5F', font, maxRotation: 0, autoSkip: false }, border: { color: '#E2E2DE' } },
-        y: { grid: { color: '#ECECE8' }, border: { display: false }, ticks: { color: '#5F5F5F', font, maxTicksLimit: 5, callback: (v) => fmt.amount(v).split(',')[0] } },
+        x: { grid: { display: false }, ticks: { color: v('muted'), font, maxRotation: 0, autoSkip: false }, border: { color: v('line') } },
+        y: { grid: { color: v('track') }, border: { display: false }, ticks: { color: v('muted'), font, maxTicksLimit: 5, callback: (v) => fmt.amount(v).split(',')[0] } },
       },
     },
   })
@@ -185,7 +188,8 @@ async function loadData() {
 }
 
 watch(selYear, async () => { await nextTick(); drawChart() })
+const darkQuery = matchMedia('(prefers-color-scheme: dark)')
 let stop
-onMounted(() => { loadData(); stop = onDataChange(loadData) })
-onUnmounted(() => { stop?.(); chart?.destroy() })
+onMounted(() => { loadData(); stop = onDataChange(loadData); darkQuery.addEventListener('change', drawChart) })
+onUnmounted(() => { stop?.(); darkQuery.removeEventListener('change', drawChart); chart?.destroy() })
 </script>

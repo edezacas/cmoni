@@ -43,22 +43,6 @@
     </div>
   </AppModal>
 
-  <!-- Confirmar la eliminación de un movimiento único o de una serie entera -->
-  <AppModal v-if="confirmingDelete" title="Eliminar movimiento" @close="close">
-    <p class="text-[15px] text-muted">
-      <template v-if="confirmingDelete.periodicity === 'unico'">
-        Se eliminará «{{ txName(confirmingDelete) }}» del {{ fmt.date(confirmingDelete.date) }}.
-      </template>
-      <template v-else>
-        Se eliminará toda la serie «{{ txName(confirmingDelete) }}» ({{ seriesRange(confirmingDelete) }}).
-      </template>
-      No se puede deshacer.
-    </p>
-    <div class="grid grid-cols-2 gap-2 mt-6">
-      <button class="btn btn-secondary" @click="close">Cancelar</button>
-      <button class="btn btn-primary !bg-accent-ink hover:!bg-accent-deep" @click="deleteSeries(confirmingDelete)">Eliminar</button>
-    </div>
-  </AppModal>
 </template>
 
 <script setup>
@@ -82,7 +66,6 @@ const formType         = ref('gasto')
 // { scope: 'one' | 'future' | 'all', id, date, formTx } while editing; null for a new one
 const editing          = ref(null)
 const choosing         = ref(null) // { action: 'edit' | 'delete', tx, date }
-const confirmingDelete = ref(null)
 
 const formTitle = computed(() =>
   editing.value ? 'Editar movimiento' : `Nuevo ${TYPES[formType.value].label.toLowerCase()}`)
@@ -103,14 +86,13 @@ watch(() => sheet.request.id, async () => {
   const isOccurrence = dated && tx.periodicity !== 'unico'
   if (isOccurrence) choosing.value = { action, tx, date: occurrence.date }
   else if (action === 'edit') startEdit('all', tx, occurrence.date)
-  else confirmingDelete.value = tx
+  else deleteSeries(tx)
 })
 
 function reset() {
   showForm.value = false
   editing.value = null
   choosing.value = null
-  confirmingDelete.value = null
 }
 
 function close() { reset(); sheet.close() }
@@ -156,16 +138,16 @@ function startEdit(scope, tx, date) {
 }
 
 function deleteScope(scope, tx, date) {
-  if (scope === 'one') run(() => db.transactions.skipOccurrence(tx.id, date), 'Eliminado solo ese día')
-  else if (scope === 'future') run(() => db.transactions.endBefore(tx.id, date), 'El fijo termina antes de esa fecha')
-  else confirmingDelete.value = tx
+  if (scope === 'one') run(() => db.transactions.skipOccurrence(tx.id, date), `Eliminado el del ${fmt.date(date)}`, tx)
+  else if (scope === 'future') run(() => db.transactions.endBefore(tx.id, date), `Eliminados desde el ${fmt.date(date)}`, tx)
+  else deleteSeries(tx)
 }
 
 function deleteFromForm() {
   const e = editing.value
   showForm.value = false
   editing.value = null
-  if (e.scope === 'all') confirmingDelete.value = e.tx
+  if (e.scope === 'all') deleteSeries(e.tx)
   else deleteScope(e.scope, e.tx, e.date)
 }
 
@@ -180,19 +162,33 @@ async function saveTx(payload) {
 }
 
 function deleteSeries(tx) {
-  run(() => db.transactions.delete(tx.id), tx.periodicity === 'unico' ? 'Movimiento eliminado' : 'Serie eliminada')
+  run(() => db.transactions.delete(tx.id), tx.periodicity === 'unico' ? `«${txName(tx)}» eliminado` : `Serie «${txName(tx)}» eliminada`, tx)
 }
 
-/** Runs a write and reports it; the panel closes only when it worked. */
-async function run(write, message) {
+/**
+ * Runs a write and reports it; the panel closes only when it worked.
+ * `before`, the record as it was, makes the change undoable: deleting asks for no confirmation.
+ */
+async function run(write, message, before = null) {
+  // A plain copy taken first: Vue's reactive objects cannot be sent to the worker.
+  const snapshot = before && JSON.parse(JSON.stringify(before))
   try {
     await write()
   } catch (err) {
     toast.error('No se pudo guardar: ' + err.message)
     return
   }
-  toast.success(message)
+  toast.success(message, snapshot && { label: 'Deshacer', run: () => undo(snapshot) })
   close()
+}
+
+async function undo(before) {
+  try {
+    await db.transactions.restore(before)
+    toast.success('Recuperado')
+  } catch (err) {
+    toast.error('No se pudo deshacer: ' + err.message)
+  }
 }
 </script>
 

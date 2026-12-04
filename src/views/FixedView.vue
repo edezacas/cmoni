@@ -24,7 +24,7 @@
       <h2 id="active-title" class="section-title mb-1">Activos</h2>
       <ul>
         <li v-for="s in active" :key="s.tx.id" class="border-b border-line last:border-b-0">
-          <button class="flex items-center gap-3 w-full min-h-[62px] py-2 text-left hover:bg-[#F6F6F3] -mx-2 px-2 rounded-lg"
+          <button class="flex items-center gap-3 w-full min-h-[62px] py-2 text-left hover:bg-hover -mx-2 px-2 rounded-lg"
                   @click="sheet.edit(s.tx, false)">
             <span class="flex-1 min-w-0">
               <span class="block text-[16px] truncate">{{ nameOf(s.tx) }}</span>
@@ -47,7 +47,7 @@
       </button>
       <ul v-if="showEnded">
         <li v-for="s in ended" :key="s.tx.id" class="border-b border-line last:border-b-0">
-          <button class="flex items-center gap-3 w-full min-h-[56px] py-2 text-left text-muted hover:bg-[#F6F6F3] -mx-2 px-2 rounded-lg"
+          <button class="flex items-center gap-3 w-full min-h-[56px] py-2 text-left text-muted hover:bg-hover -mx-2 px-2 rounded-lg"
                   @click="sheet.edit(s.tx, false)">
             <span class="flex-1 min-w-0">
               <span class="block text-[15px] truncate">{{ nameOf(s.tx) }}</span>

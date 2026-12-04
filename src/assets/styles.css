@@ -24,16 +24,51 @@
     --color-aside: #2E5AA8;
     --color-warn-wash: #FFF4D6;
     --color-warn-ink: #6B4800;
+    --color-surface: #FFFFFF;
+    --color-hover: #F6F6F3;
+    --color-faint: #C9C9C4;
+    --color-on-ink: #FFFFFF;
+    --color-accent-strong: #C23A00;
+    --color-toast: #111111;
+}
+
+/* Modo oscuro, según el sistema: los mismos papeles con la luz invertida.
+   El naranja de texto se aclara para seguir pasando AA sobre el fondo oscuro. */
+@media (prefers-color-scheme: dark) {
+    :root {
+        --color-paper: #121211;
+        --color-ink: #F1F1ED;
+        --color-muted: #A3A39E;
+        --color-line: #2E2E2B;
+        --color-wash: #1C1C1A;
+        --color-field: #242422;
+        --color-track: #2A2A27;
+        --color-accent: #FF5A14;
+        --color-accent-ink: #FF8A57;
+        --color-accent-deep: #FFB38F;
+        --color-accent-wash: #3A1D0F;
+        --color-income: #5CC98A;
+        --color-aside: #8EADEB;
+        --color-warn-wash: #2E2508;
+        --color-warn-ink: #F2CF73;
+        --color-surface: #1E1E1C;
+        --color-hover: #1A1A18;
+        --color-faint: #4A4A47;
+        --color-on-ink: #121211;
+        --color-accent-strong: #B83A06;
+        --color-toast: #34342F;
+    }
 }
 
 /* ── Base ──────────────────────────────────────────────────────────────── */
 @layer base {
 html {
+    color-scheme: light dark;
     background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
-    scrollbar-color: #C9C9C4 transparent;
+    scrollbar-color: var(--color-faint) transparent;
 }
 
 ::selection { background: var(--color-accent-wash); color: var(--color-ink); }
@@ -52,7 +87,7 @@ a { color: var(--color-accent-ink); text-underline-offset: 3px; }
 
 .input {
     @apply h-11 px-3 rounded-[10px] border border-transparent bg-field text-[15px] w-full text-ink
-    transition-colors placeholder:text-muted focus:outline-none focus:border-ink focus:bg-white;
+    transition-colors placeholder:text-muted focus:outline-none focus:border-ink focus:bg-surface;
     font-family: inherit;
 }
 
@@ -60,6 +95,11 @@ select.input {
     @apply appearance-none pr-9 bg-no-repeat;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23111111' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     background-position: right 12px center;
+}
+@media (prefers-color-scheme: dark) {
+    select.input {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23F1F1ED' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    }
 }
 
 .input-color { @apply p-1 w-16 cursor-pointer; }
@@ -74,17 +114,17 @@ textarea.input { @apply h-auto py-2.5 resize-y min-h-[70px]; }
 .btn:disabled { @apply opacity-40 cursor-not-allowed; }
 .btn-sm { @apply h-9 px-3 text-sm rounded-[10px]; }
 .btn-block { @apply w-full; }
-.btn-primary { @apply bg-ink text-white hover:bg-[#2B2B2B]; }
-.btn-secondary { @apply bg-white text-ink border-line hover:bg-wash; }
-.btn-danger { @apply bg-white text-accent-ink border-line hover:bg-accent-wash; }
+.btn-primary { @apply bg-ink text-on-ink hover:bg-ink/85; }
+.btn-secondary { @apply bg-surface text-ink border-line hover:bg-wash; }
+.btn-danger { @apply bg-surface text-accent-ink border-line hover:bg-accent-wash; }
 .btn-ghost { @apply bg-transparent text-ink hover:bg-wash; }
 .btn-icon { @apply w-11 px-0 rounded-full; }
 
 .chip {
-    @apply inline-flex items-center gap-2 h-10 px-3.5 rounded-full border border-line bg-white text-sm text-ink
+    @apply inline-flex items-center gap-2 h-10 px-3.5 rounded-full border border-line bg-surface text-sm text-ink
     cursor-pointer whitespace-nowrap transition-colors hover:bg-wash;
 }
-.chip[aria-pressed="true"] { @apply bg-ink text-white border-ink font-bold; }
+.chip[aria-pressed="true"] { @apply bg-ink text-on-ink border-ink font-bold; }
 
 .dot { @apply inline-block w-2 h-2 rounded-full shrink-0; }
 

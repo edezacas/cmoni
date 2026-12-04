@@ -71,6 +71,7 @@ export const db = {
         replaceOccurrence: write('transactions.replaceOccurrence'),
         endBefore:         write('transactions.endBefore'),
         splitAt:           write('transactions.splitAt'),
+        restore:           write('transactions.restore'),
     },
     banks:        table('banks'),
     categories:   table('categories'),

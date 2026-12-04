@@ -24,19 +24,19 @@
 
     <div v-if="showMore" id="more-filters" class="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-2xl bg-wash p-3">
       <label class="flex flex-col gap-1"><span class="label">Categoría</span>
-        <select v-model="categoryId" class="input bg-white">
+        <select v-model="categoryId" class="input bg-surface">
           <option value="">Todas</option>
           <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
         </select>
       </label>
       <label class="flex flex-col gap-1"><span class="label">Banco</span>
-        <select v-model="bankId" class="input bg-white">
+        <select v-model="bankId" class="input bg-surface">
           <option value="">Todos</option>
           <option v-for="b in banks" :key="b.id" :value="b.id">{{ b.name }}</option>
         </select>
       </label>
       <label class="flex flex-col gap-1"><span class="label">Repetición</span>
-        <select v-model="repeat" class="input bg-white">
+        <select v-model="repeat" class="input bg-surface">
           <option value="">Todos</option>
           <option value="unico">Solo únicos</option>
           <option value="fijo">Solo fijos</option>
@@ -69,13 +69,13 @@
       <ul>
         <li v-for="o in g.items" :key="o.id + '-' + o.date" class="relative overflow-hidden border-b border-line last:border-b-0">
           <div class="absolute inset-y-0 right-0 flex" :aria-hidden="swiped !== rowKey(o)">
-            <button class="w-20 bg-ink text-white text-sm font-bold" :tabindex="swiped === rowKey(o) ? 0 : -1"
+            <button class="w-20 bg-ink text-on-ink text-sm font-bold" :tabindex="swiped === rowKey(o) ? 0 : -1"
                     @click="act('edit', o)">Editar</button>
-            <button class="w-20 bg-accent-ink text-white text-sm font-bold" :tabindex="swiped === rowKey(o) ? 0 : -1"
+            <button class="w-20 bg-accent-strong text-white text-sm font-bold" :tabindex="swiped === rowKey(o) ? 0 : -1"
                     @click="act('delete', o)">Borrar</button>
           </div>
           <button
-            class="relative flex items-center gap-3 w-full min-h-[62px] px-4 bg-paper text-left transition-transform duration-200 ease-out hover:bg-[#F6F6F3]"
+            class="relative flex items-center gap-3 w-full min-h-[62px] px-4 bg-paper text-left transition-transform duration-200 ease-out hover:bg-hover"
             :style="{ transform: `translateX(${offsetOf(o)}px)` }"
             :aria-label="`${nameOf(o)}, ${fmt.amount(o.amount)} euros. Editar`"
             @click="tap(o)"
