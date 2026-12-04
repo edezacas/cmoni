@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import App           from './App.vue'
 import './assets/styles.css'
+import './composables/useTheme.js'
 
 // Dropbox ends a sign-in at /dropbox?code=…, a path the hash router does not
 // know. Take the code and put the address back before the router reads it.

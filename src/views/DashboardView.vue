@@ -92,6 +92,7 @@ import { fmt, todayISO } from '../utils.js'
 import { expandTransactions } from '../recurrence.js'
 import { monthTotals, spendingByCategory, upcomingFixed } from '../summary.js'
 import { useTransactionSheet } from '../composables/useTransactionSheet.js'
+import { useTheme } from '../composables/useTheme.js'
 import MonthNav from '../components/MonthNav.vue'
 import SyncStatus from '../components/SyncStatus.vue'
 
@@ -188,8 +189,9 @@ async function loadData() {
 }
 
 watch(selYear, async () => { await nextTick(); drawChart() })
-const darkQuery = matchMedia('(prefers-color-scheme: dark)')
+const { theme } = useTheme()
+watch(theme, drawChart)
 let stop
-onMounted(() => { loadData(); stop = onDataChange(loadData); darkQuery.addEventListener('change', drawChart) })
-onUnmounted(() => { stop?.(); darkQuery.removeEventListener('change', drawChart); chart?.destroy() })
+onMounted(() => { loadData(); stop = onDataChange(loadData) })
+onUnmounted(() => { stop?.(); chart?.destroy() })
 </script>

@@ -13,6 +13,19 @@
         </RouterLink>
       </li>
     </ul>
+    <section aria-labelledby="theme-title">
+      <h2 id="theme-title" class="section-title mb-2">Tema</h2>
+      <div role="group" aria-labelledby="theme-title" class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-field md:max-w-sm">
+        <button
+          v-for="t in THEMES" :key="t.value" type="button"
+          class="h-10 rounded-[9px] text-sm transition-colors"
+          :class="pref === t.value ? 'bg-ink text-on-ink font-bold' : 'text-ink font-medium hover:bg-surface/60'"
+          :aria-pressed="pref === t.value"
+          @click="setPref(t.value)"
+        >{{ t.label }}</button>
+      </div>
+      <p class="text-[13px] text-muted mt-2">Automático sigue el ajuste del sistema. Se guarda solo en este dispositivo.</p>
+    </section>
     <SyncStatus />
     <p class="text-xs text-muted">cMoni · versión {{ appVersion }}</p>
   </div>
@@ -22,6 +35,14 @@
 import { RouterLink } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import SyncStatus from '../components/SyncStatus.vue'
+import { useTheme } from '../composables/useTheme.js'
+
+const { pref, setPref } = useTheme()
+const THEMES = [
+  { value: 'auto',  label: 'Automático' },
+  { value: 'light', label: 'Claro' },
+  { value: 'dark',  label: 'Oscuro' },
+]
 
 const appVersion = __APP_VERSION__
 const LINKS = [

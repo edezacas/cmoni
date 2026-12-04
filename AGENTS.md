@@ -23,7 +23,7 @@ pnpm run deploy  # scripts/deploy.sh: tests, build y publicación en Cloudflare
 python3 scripts/xlsx_to_cmoni.py [año]   # Excel → docs/cmoni_import.json (requiere openpyxl)
 ```
 
-Tests con Vitest junto al código (`*.test.js`); cubren `recurrence.js`, `summary.js`, `utils.js` y `src/data/`. No hay linter.
+Tests con Vitest junto al código (`*.test.js`); cubren `recurrence.js`, `summary.js`, `theme.js`, `utils.js` y `src/data/`. No hay linter.
 
 ## Structure
 
@@ -31,7 +31,8 @@ Tests con Vitest junto al código (`*.test.js`); cubren `recurrence.js`, `summar
 - `src/db.js` — lo que usan las vistas: habla con el worker y avisa al servicio de copia tras cada escritura
 - `src/recurrence.js` — `expandTransactions()`: expande movimientos recurrentes en ocurrencias virtuales por año/mes
 - `src/summary.js` — cálculos del Resumen, Movimientos y Fijos sin Vue (totales, fijos que vienen, agrupar por día, búsqueda, `parseAmount`)
-- `src/composables/` — `useBackup`, `useToast`, `useConfirm` y `useTransactionSheet`, singletons de módulo (no Pinia)
+- `src/theme.js` — preferencia de tema (Automático, Claro, Oscuro); `useTheme` la aplica como `data-theme` en `<html>`
+- `src/composables/` — `useBackup`, `useToast`, `useConfirm`, `useTransactionSheet` y `useTheme`, singletons de módulo (no Pinia)
 - `src/views/` — Dashboard (Resumen), Transactions, Fixed, More, Banks, Categories, Backup; `src/components/` — `AppModal` (panel inferior en móvil), `TransactionSheet` (añadir, editar y borrar un movimiento desde cualquier vista), `TransactionForm`, `ConfirmDialog`, `MonthNav`, `SyncStatus`, `AppIcon`, `AppToast`
 - `DESIGN.md` — el sistema visual (colores, tipografía, componentes); `PRODUCT.md` — para quién es y qué debe responder
 - `docs/decisions/` — decisiones tomadas y por qué; leerlas antes de cambiar datos, copia o despliegue
@@ -46,6 +47,7 @@ Tests con Vitest junto al código (`*.test.js`); cubren `recurrence.js`, `summar
 - Un movimiento recurrente es **un solo registro por serie** (`date`, `end_date`, `periodicity`, `periodicity_multiplier`, `repeats_annually`). Dashboard y Movimientos trabajan sobre la expansión de `expandTransactions()`; las ocurrencias comparten el `id` del registro original. Para cambiar o borrar solo una, su fecha se añade a `skipped_dates` de la serie (y, si se edita, se crea un movimiento único); «desde esta» cierra la serie con `end_date`.
 - La copia automática es un único fichero en Dropbox (`cmoni.db.gz`) y nunca reemplaza uno que no subió este dispositivo: se detiene y pregunta. Su estado (sesión, revisión, pendiente) está en `localStorage`, no en la base de datos, para que restaurar no traiga una sesión vieja.
 - Funciona sin conexión: el service worker guarda la app entera. Un despliegue llega a un dispositivo cuando la app se abre con conexión; muestra «Hay una versión nueva» y no recarga sola. Un despliegue debe seguir funcionando con los datos que dejó una versión anterior.
+- El tema se guarda en `localStorage` (`cmoni.theme`), no en la base de datos, para que restaurar una copia no lo cambie. Un script en línea de `index.html` lo aplica antes de pintar para que el modo oscuro no parpadee en claro: si cambian la clave o los colores de `src/theme.js`, hay que cambiarlos también allí.
 - La dirección no puede cambiar: los datos de cada navegador y el retorno de Dropbox (`/dropbox`) están atados a ella. No renombrar el worker ni activar preview URLs.
 - `wrangler.jsonc` fija el `account_id` de la cuenta de cMoni y no debe quitarse: otra cuenta del usuario tiene un worker con el mismo nombre (`app`). `scripts/deploy.sh` se niega a desplegar sin él.
 - La clave de la app de Dropbox va en `.env` como `VITE_DROPBOX_APP_KEY` y, para desplegar, el token de la cuenta de Cloudflare como `CLOUDFLARE_API_TOKEN` (ver `.env.example`). Sin la primera la copia a Dropbox no aparece.

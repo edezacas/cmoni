@@ -32,38 +32,38 @@
     --color-toast: #111111;
 }
 
-/* Modo oscuro, según el sistema: los mismos papeles con la luz invertida.
-   El naranja de texto se aclara para seguir pasando AA sobre el fondo oscuro. */
-@media (prefers-color-scheme: dark) {
-    :root {
-        --color-paper: #121211;
-        --color-ink: #F1F1ED;
-        --color-muted: #A3A39E;
-        --color-line: #2E2E2B;
-        --color-wash: #1C1C1A;
-        --color-field: #242422;
-        --color-track: #2A2A27;
-        --color-accent: #FF5A14;
-        --color-accent-ink: #FF8A57;
-        --color-accent-deep: #FFB38F;
-        --color-accent-wash: #3A1D0F;
-        --color-income: #5CC98A;
-        --color-aside: #8EADEB;
-        --color-warn-wash: #2E2508;
-        --color-warn-ink: #F2CF73;
-        --color-surface: #1E1E1C;
-        --color-hover: #1A1A18;
-        --color-faint: #4A4A47;
-        --color-on-ink: #121211;
-        --color-accent-strong: #B83A06;
-        --color-toast: #34342F;
-    }
+/* Modo oscuro, elegido en Más o según el sistema (ver src/theme.js): los mismos
+   papeles con la luz invertida. El naranja de texto se aclara para seguir
+   pasando AA sobre el fondo oscuro. */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-paper: #121211;
+    --color-ink: #F1F1ED;
+    --color-muted: #A3A39E;
+    --color-line: #2E2E2B;
+    --color-wash: #1C1C1A;
+    --color-field: #242422;
+    --color-track: #2A2A27;
+    --color-accent: #FF5A14;
+    --color-accent-ink: #FF8A57;
+    --color-accent-deep: #FFB38F;
+    --color-accent-wash: #3A1D0F;
+    --color-income: #5CC98A;
+    --color-aside: #8EADEB;
+    --color-warn-wash: #2E2508;
+    --color-warn-ink: #F2CF73;
+    --color-surface: #1E1E1C;
+    --color-hover: #1A1A18;
+    --color-faint: #4A4A47;
+    --color-on-ink: #121211;
+    --color-accent-strong: #B83A06;
+    --color-toast: #34342F;
 }
 
 /* ── Base ──────────────────────────────────────────────────────────────── */
 @layer base {
 html {
-    color-scheme: light dark;
+    color-scheme: light;
     background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
@@ -96,10 +96,8 @@ select.input {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23111111' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
     background-position: right 12px center;
 }
-@media (prefers-color-scheme: dark) {
-    select.input {
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23F1F1ED' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-    }
+[data-theme="dark"] select.input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23F1F1ED' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
 
 .input-color { @apply p-1 w-16 cursor-pointer; }

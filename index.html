@@ -3,8 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#FAFAF8" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#121211" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#FAFAF8" />
+  <script>
+    // Theme before the first paint, so dark mode does not flash light; src/theme.js
+    // owns the key and the colours, and useTheme takes over once the app loads.
+    (function () {
+      var pref = 'auto'
+      try { pref = localStorage.getItem('cmoni.theme') || 'auto' } catch (e) {}
+      var dark = pref === 'dark' || (pref !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#121211')
+    })()
+  </script>
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <title>cMoni</title>

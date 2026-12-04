@@ -52,6 +52,7 @@ src/
 ├── utils.js                 # fmt (currency, amount, date, ago), todayISO
 ├── recurrence.js            # Recurring transactions logic
 ├── summary.js               # Totals, upcoming fixed charges, day grouping, search
+├── theme.js                 # Theme preference: automatic, light or dark
 ├── data/
 │   ├── database.js          # Schema and migrations
 │   ├── repository.js        # Reads and writes, camelCase↔snake_case
@@ -63,6 +64,7 @@ src/
 │   ├── useBackup.js         # Reactive state of the backup service
 │   ├── useToast.js          # Toast notifications, with an optional action such as undo
 │   ├── useConfirm.js        # Confirmation dialog
+│   ├── useTheme.js          # Applies the chosen theme to the page
 │   └── useTransactionSheet.js # Open add, edit or delete from any view
 ├── components/              # AppModal, TransactionSheet, TransactionForm, ConfirmDialog, MonthNav, SyncStatus, AppIcon, AppToast
 └── views/                   # Dashboard, Transactions, Fixed, More, Banks, Categories, Backup
