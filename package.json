@@ -1,6 +1,6 @@
 {
   "name": "cmoni",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "cMoni — PWA de finanzas personales, sin servidor: Vue + SQLite en el navegador + Chart.js",
   "type": "module",
   "scripts": {
