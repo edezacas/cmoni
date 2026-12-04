@@ -23,15 +23,17 @@ pnpm run deploy  # scripts/deploy.sh: tests, build y publicación en Cloudflare
 python3 scripts/xlsx_to_cmoni.py [año]   # Excel → docs/cmoni_import.json (requiere openpyxl)
 ```
 
-Tests con Vitest junto al código (`*.test.js`); cubren `recurrence.js` y `src/data/`. No hay linter.
+Tests con Vitest junto al código (`*.test.js`); cubren `recurrence.js`, `summary.js`, `utils.js` y `src/data/`. No hay linter.
 
 ## Structure
 
 - `src/data/` — la capa de datos, sin Vue: `database.js` (schema y migraciones), `repository.js` (lecturas y escrituras, mapeo camelCase↔snake_case), `backup.js` (copia y restauración del fichero), `dropbox.js`, `backupService.js` (cuándo copiar, conflictos, avisos) y `dbWorker.js` (el worker dueño de la base de datos)
 - `src/db.js` — lo que usan las vistas: habla con el worker y avisa al servicio de copia tras cada escritura
 - `src/recurrence.js` — `expandTransactions()`: expande movimientos recurrentes en ocurrencias virtuales por año/mes
-- `src/composables/` — `useBackup` y `useToast`, singletons de módulo (no Pinia)
-- `src/views/` — Dashboard, Transactions, Banks, Categories, Backup; `src/components/` — `AppModal`, `AppToast`, `TransactionForm`
+- `src/summary.js` — cálculos del Resumen, Movimientos y Fijos sin Vue (totales, fijos que vienen, agrupar por día, búsqueda, `parseAmount`)
+- `src/composables/` — `useBackup`, `useToast`, `useConfirm` y `useTransactionSheet`, singletons de módulo (no Pinia)
+- `src/views/` — Dashboard (Resumen), Transactions, Fixed, More, Banks, Categories, Backup; `src/components/` — `AppModal` (panel inferior en móvil), `TransactionSheet` (añadir, editar y borrar un movimiento desde cualquier vista), `TransactionForm`, `ConfirmDialog`, `MonthNav`, `SyncStatus`, `AppIcon`, `AppToast`
+- `DESIGN.md` — el sistema visual (colores, tipografía, componentes); `PRODUCT.md` — para quién es y qué debe responder
 - `docs/decisions/` — decisiones tomadas y por qué; leerlas antes de cambiar datos, copia o despliegue
 
 ## Gotchas

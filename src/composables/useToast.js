@@ -7,8 +7,9 @@ let nextId = 0
 export function useToast() {
   function show(message, type = 'info') {
     const id = nextId++
-    toasts.value.push({ id, message, type })
-    setTimeout(() => remove(id), 3000)
+    // One at a time: a new message replaces the one on screen.
+    toasts.value = [{ id, message, type }]
+    setTimeout(() => remove(id), type === 'error' ? 6000 : 3000)
   }
 
   function remove(id) {

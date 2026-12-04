@@ -1,17 +1,17 @@
 <template>
   <div class="max-w-[720px]">
-    <h1 class="text-[1.55rem] font-bold tracking-tight mb-6">Copia de seguridad</h1>
+    <h1 class="page-title mb-5">Copia de seguridad</h1>
 
     <!-- ── Dropbox ─────────────────────────────────────────────────────────── -->
-    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 mb-5">
-      <h2 class="text-base font-bold mb-1">Dropbox</h2>
+    <section class="border-t border-line pt-5 pb-7">
+      <h2 class="section-title mb-1">Dropbox</h2>
 
-      <p v-if="!hasAppKey" class="text-sm text-slate-500">
+      <p v-if="!hasAppKey" class="text-[15px] text-muted">
         Esta instalación no tiene configurada la clave de Dropbox (<code>VITE_DROPBOX_APP_KEY</code>).
       </p>
 
       <template v-else-if="!state.connected">
-        <p class="text-sm text-slate-500 mb-4">
+        <p class="text-[15px] text-muted mb-4">
           Los datos están solo en este dispositivo. Al activar la copia, cMoni guarda un fichero en tu Dropbox
           y lo actualiza después de cada cambio.
         </p>
@@ -19,27 +19,27 @@
           <button class="btn btn-primary" :disabled="working" @click="connect(true)">Activar copia en Dropbox</button>
           <button class="btn btn-secondary" :disabled="working" @click="connect(false)">Restaurar desde Dropbox</button>
         </div>
-        <p class="text-xs text-slate-500 mt-4">
+        <p class="text-[13px] text-muted mt-4">
           ¿Dropbox no te devuelve a la app?
-          <button class="underline cursor-pointer" @click="connectWithCode">Conectar con un código</button>
+          <button class="underline underline-offset-2 text-ink min-h-11" @click="connectWithCode">Conectar con un código</button>
         </p>
         <form v-if="askingCode" class="flex gap-2 mt-2" @submit.prevent="submitCode">
-          <input v-model="typedCode" class="input" placeholder="Código que muestra Dropbox" required>
+          <label class="flex-1"><span class="sr-only">Código de Dropbox</span><input v-model="typedCode" class="input" placeholder="Código que muestra Dropbox" required></label>
           <button class="btn btn-primary" :disabled="working">Conectar</button>
         </form>
       </template>
 
       <template v-else>
-        <p class="text-sm text-slate-500 mb-4">
+        <p class="text-[15px] text-muted mb-4">
           <template v-if="state.busy">Copiando…</template>
           <template v-else-if="state.lastBackup">Última copia: {{ dateTime(state.lastBackup) }}.</template>
           <template v-else>Conectado. Todavía no se ha subido ninguna copia desde este dispositivo.</template>
-          <span v-if="state.lastError" class="block text-red-500 mt-1">La última copia falló: {{ state.lastError }}</span>
+          <span v-if="state.lastError" class="block text-accent-ink mt-1">La última copia falló: {{ state.lastError }}</span>
         </p>
 
-        <div v-if="state.warning === 'conflict'" class="rounded-md border border-amber-300 bg-amber-50 p-4 mb-4 text-sm">
+        <div v-if="state.warning === 'conflict'" class="rounded-2xl bg-warn-wash text-warn-ink p-4 mb-4 text-[15px]">
           <p class="font-semibold mb-1">La copia de Dropbox no es la de este dispositivo</p>
-          <p class="text-slate-600 mb-3">
+          <p class="mb-3">
             Otro dispositivo la ha cambiado, o ya existía antes de conectar este. La copia automática está
             detenida hasta que elijas con qué datos seguir.
           </p>
@@ -53,7 +53,7 @@
           </div>
         </div>
 
-        <p v-if="state.warning === 'reconnect'" class="rounded-md border border-amber-300 bg-amber-50 p-4 mb-4 text-sm">
+        <p v-if="state.warning === 'reconnect'" class="rounded-2xl bg-warn-wash text-warn-ink p-4 mb-4 text-[15px]">
           Dropbox ya no acepta la conexión. Desconecta y vuelve a activar la copia.
         </p>
 
@@ -62,14 +62,14 @@
           <button class="btn btn-secondary" :disabled="working" @click="loadBackups">Restaurar…</button>
           <button class="btn btn-danger" :disabled="working" @click="disconnect">Desconectar</button>
         </div>
-        <p class="text-xs text-slate-500 mt-3">
+        <p class="text-[13px] text-muted mt-3">
           «Guardar copia aparte» crea un fichero con la fecha de hoy que cMoni no vuelve a tocar.
         </p>
 
-        <div v-if="backups" class="mt-4 border-t border-slate-200 pt-4">
-          <p v-if="backups.length === 0" class="text-sm text-slate-500">No hay copias en Dropbox.</p>
+        <div v-if="backups" class="mt-4 border-t border-line pt-2">
+          <p v-if="backups.length === 0" class="text-[15px] text-muted">No hay copias en Dropbox.</p>
           <ul v-else class="flex flex-col gap-2">
-            <li v-for="name in backups" :key="name" class="flex items-center justify-between gap-3 text-sm">
+            <li v-for="name in backups" :key="name" class="flex items-center justify-between gap-3 min-h-[52px] border-b border-line last:border-b-0 text-[15px]">
               <span>{{ name === automaticName ? 'Copia automática' : 'Copia aparte del ' + copyDay(name) }}</span>
               <button class="btn btn-sm btn-secondary" :disabled="working" @click="restoreFromDropbox(name)">Restaurar</button>
             </li>
@@ -79,9 +79,9 @@
     </section>
 
     <!-- ── Fichero ─────────────────────────────────────────────────────────── -->
-    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 mb-5">
-      <h2 class="text-base font-bold mb-1">Fichero</h2>
-      <p class="text-sm text-slate-500 mb-4">Una copia que guardas tú donde quieras.</p>
+    <section class="border-t border-line pt-5 pb-7">
+      <h2 class="section-title mb-1">Fichero</h2>
+      <p class="text-[15px] text-muted mb-4">Una copia que guardas tú donde quieras.</p>
       <div class="flex flex-wrap gap-2">
         <button class="btn btn-secondary" :disabled="working" @click="saveToFile">Guardar en un fichero</button>
         <label class="btn btn-secondary cursor-pointer">
@@ -92,9 +92,9 @@
     </section>
 
     <!-- ── Versión anterior ────────────────────────────────────────────────── -->
-    <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
-      <h2 class="text-base font-bold mb-1">Traer los datos de la versión anterior</h2>
-      <p class="text-sm text-slate-500 mb-4">
+    <section class="border-t border-line pt-5 pb-7">
+      <h2 class="section-title mb-1">Traer los datos de la versión anterior</h2>
+      <p class="text-[15px] text-muted mb-4">
         Importa el fichero <code>.json</code> que generaba «Exportar» cuando cMoni guardaba los datos en la nube.
       </p>
       <label class="btn btn-secondary cursor-pointer">
@@ -111,10 +111,12 @@ import { importData }    from '../db.js'
 import { automaticName } from '../data/backupService.js'
 import { useBackup }     from '../composables/useBackup.js'
 import { useToast }      from '../composables/useToast.js'
+import { useConfirm }    from '../composables/useConfirm.js'
 
-const REPLACE_ALL = '⚠️ Esto reemplazará TODOS los datos de este dispositivo. ¿Continuar?'
+const REPLACE_ALL = { title: 'Reemplazar los datos', message: 'Todos los datos de este dispositivo se sustituirán por los de la copia.', action: 'Reemplazar', danger: true }
 
 const toast = useToast()
+const { confirm } = useConfirm()
 const { backup, state } = useBackup()
 
 const hasAppKey   = !!import.meta.env.VITE_DROPBOX_APP_KEY
@@ -162,8 +164,8 @@ async function submitCode() {
   }
 }
 
-function disconnect() {
-  if (!confirm('¿Desconectar Dropbox? Las copias que ya hay en Dropbox no se borran.')) return
+async function disconnect() {
+  if (!await confirm({ title: 'Desconectar Dropbox', message: 'Las copias que ya hay en Dropbox no se borran.', action: 'Desconectar' })) return
   backup.disconnect()
   backups.value = null
 }
@@ -180,12 +182,12 @@ function loadBackups() {
 }
 
 async function restoreFromDropbox(name) {
-  if (!confirm(REPLACE_ALL)) return
+  if (!await confirm(REPLACE_ALL)) return
   if (await run(() => backup.restore(name))) restart()
 }
 
 async function overwrite() {
-  if (!confirm('La copia que hay ahora en Dropbox se reemplazará por los datos de este dispositivo. ¿Continuar?')) return
+  if (!await confirm({ title: 'Sobrescribir la copia', message: 'La copia que hay ahora en Dropbox se reemplazará por los datos de este dispositivo.', action: 'Sobrescribir', danger: true })) return
   if (await run(() => backup.overwrite())) toast.success('Copia de Dropbox reemplazada')
 }
 
@@ -204,14 +206,14 @@ function saveToFile() {
 async function restoreFromFile(e) {
   const file = e.target.files[0]
   e.target.value = ''
-  if (!file || !confirm(REPLACE_ALL)) return
+  if (!file || !await confirm(REPLACE_ALL)) return
   if (await run(async () => backup.restoreFile(new Uint8Array(await file.arrayBuffer())))) restart()
 }
 
 async function importJson(e) {
   const file = e.target.files[0]
   e.target.value = ''
-  if (!file || !confirm(REPLACE_ALL)) return
+  if (!file || !await confirm(REPLACE_ALL)) return
   if (await run(async () => importData(JSON.parse(await file.text())))) restart()
 }
 </script>

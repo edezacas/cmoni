@@ -19,7 +19,7 @@ export default defineConfig({
         VitePWA({
             // A new version waits for the user, or for the next fresh start.
             registerType: 'prompt',
-            workbox: {globPatterns: ['**/*.{js,css,html,wasm,png,svg}']},
+            workbox: {globPatterns: ['**/*.{js,css,html,wasm,png,svg,woff2}']},
             manifest: {
                 name: 'cMoni',
                 short_name: 'cMoni',
@@ -29,8 +29,8 @@ export default defineConfig({
                 start_url: '/',
                 scope: '/',
                 display: 'standalone',
-                theme_color: '#6366f1',
-                background_color: '#f1f5f9',
+                theme_color: '#FAFAF8',
+                background_color: '#FAFAF8',
                 icons: [
                     {src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png'},
                     {src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png'},

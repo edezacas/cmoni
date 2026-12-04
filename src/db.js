@@ -41,9 +41,18 @@ export const backup = new BackupService({
 // A tab may be closed right after a change, before it is ever hidden, so the
 // backup also runs a few seconds after the last change.
 let backupTimer
+const changeListeners = new Set()
+
+/** Calls `fn` after every write, so a view can read the data again. Returns the way to stop. */
+export function onDataChange(fn) {
+    changeListeners.add(fn)
+    return () => changeListeners.delete(fn)
+}
+
 const read = (method) => (...args) => call(method, ...args)
 const write = (method) => async (...args) => {
     await call(method, ...args)
+    changeListeners.forEach((fn) => fn())
     backup.markChanged()
     clearTimeout(backupTimer)
     backupTimer = setTimeout(() => backup.backUpIfNeeded(), 5000)

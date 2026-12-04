@@ -1,100 +1,113 @@
 @import "tailwindcss";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+@import "@fontsource-variable/atkinson-hyperlegible-mono";
+
+/* ── Tokens ────────────────────────────────────────────────────────────────
+   Papel casi blanco y tinta casi negra; el naranja es solo un acento (botón ＋,
+   selección, barras). Texto en naranja siempre en accent-ink, que pasa AA. */
+@theme {
+    --font-sans: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+    --font-mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, monospace;
+
+    --color-paper: #FAFAF8;
+    --color-ink: #111111;
+    --color-muted: #5F5F5F;
+    --color-line: #E2E2DE;
+    --color-wash: #F1F1ED;
+    --color-field: #EDEDE9;
+    --color-track: #ECECE8;
+    --color-accent: #FF4F00;
+    --color-accent-ink: #C23A00;
+    --color-accent-deep: #922B00;
+    --color-accent-wash: #FFEDE4;
+    --color-income: #1E7A43;
+    --color-aside: #2E5AA8;
+    --color-warn-wash: #FFF4D6;
+    --color-warn-ink: #6B4800;
+}
+
+/* ── Base ──────────────────────────────────────────────────────────────── */
+@layer base {
+html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-color: #C9C9C4 transparent;
+}
+
+::selection { background: var(--color-accent-wash); color: var(--color-ink); }
+input, textarea { caret-color: var(--color-accent); }
+:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+a { color: var(--color-accent-ink); text-underline-offset: 3px; }
+}
 
 /* ── Componentes reutilizables ─────────────────────────────────────────── */
+@layer components {
+.num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+}
 
 .input {
-    @apply px-3 py-2 border border-slate-200 rounded-md text-sm w-full bg-white
-    text-slate-900 transition placeholder:text-slate-400
-    focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100;
+    @apply h-11 px-3 rounded-[10px] border border-transparent bg-field text-[15px] w-full text-ink
+    transition-colors placeholder:text-muted focus:outline-none focus:border-ink focus:bg-white;
     font-family: inherit;
 }
 
-.input-sm {
-    @apply h-[34px] py-1 px-2 text-[0.82rem];
+select.input {
+    @apply appearance-none pr-9 bg-no-repeat;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23111111' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 12px center;
 }
 
-.input-color {
-    @apply h-[38px] cursor-pointer py-0.5 px-1;
-}
+.input-color { @apply p-1 w-16 cursor-pointer; }
+textarea.input { @apply h-auto py-2.5 resize-y min-h-[70px]; }
 
-textarea.input {
-    @apply resize-y min-h-[70px];
-}
+.label { @apply text-[13px] text-muted; }
 
 .btn {
-    @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md border
-    text-sm font-medium cursor-pointer transition whitespace-nowrap leading-5
-    no-underline;
+    @apply inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl border border-transparent
+    text-[15px] font-bold cursor-pointer transition-colors whitespace-nowrap no-underline;
+}
+.btn:disabled { @apply opacity-40 cursor-not-allowed; }
+.btn-sm { @apply h-9 px-3 text-sm rounded-[10px]; }
+.btn-block { @apply w-full; }
+.btn-primary { @apply bg-ink text-white hover:bg-[#2B2B2B]; }
+.btn-secondary { @apply bg-white text-ink border-line hover:bg-wash; }
+.btn-danger { @apply bg-white text-accent-ink border-line hover:bg-accent-wash; }
+.btn-ghost { @apply bg-transparent text-ink hover:bg-wash; }
+.btn-icon { @apply w-11 px-0 rounded-full; }
+
+.chip {
+    @apply inline-flex items-center gap-2 h-10 px-3.5 rounded-full border border-line bg-white text-sm text-ink
+    cursor-pointer whitespace-nowrap transition-colors hover:bg-wash;
+}
+.chip[aria-pressed="true"] { @apply bg-ink text-white border-ink font-bold; }
+
+.dot { @apply inline-block w-2 h-2 rounded-full shrink-0; }
+
+.page-title { @apply text-[26px] font-bold leading-tight; }
+.section-title { @apply text-lg font-bold; }
 }
 
-.btn:disabled {
-    @apply opacity-40 cursor-not-allowed;
+/* ── Panel (sheet) ─────────────────────────────────────────────────────── */
+@keyframes overlayIn { from { opacity: 0; } }
+@keyframes sheetUp { from { transform: translateY(100%); } }
+@keyframes dialogIn { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+
+.sheet-overlay { animation: overlayIn .2s ease-out; }
+.sheet-box { animation: sheetUp .28s cubic-bezier(.16, 1, .3, 1); }
+@media (min-width: 768px) {
+    .sheet-box { animation: dialogIn .2s cubic-bezier(.16, 1, .3, 1); }
 }
 
-.btn-sm {
-    @apply px-2.5 py-1 text-xs;
-}
+/* ── Avisos (toast) ────────────────────────────────────────────────────── */
+.toast-enter-active, .toast-leave-active { transition: opacity .2s ease-out, transform .25s cubic-bezier(.16, 1, .3, 1); }
+.toast-enter-from, .toast-leave-to { opacity: 0; transform: translateY(12px); }
 
-.btn-block {
-    @apply w-full;
-}
-
-.btn-primary {
-    @apply bg-indigo-500 text-white border-indigo-500 shadow-sm
-    hover:bg-indigo-700 hover:border-indigo-700;
-}
-
-.btn-secondary {
-    @apply bg-white text-slate-800 border-slate-200 hover:bg-slate-100;
-}
-
-.btn-danger {
-    @apply bg-red-50 text-red-500 border-red-200 hover:bg-red-100;
-}
-
-.badge {
-    @apply inline-block px-2 py-0.5 rounded-full text-[0.73rem] font-bold text-white whitespace-nowrap;
-}
-
-.tag {
-    @apply inline-block px-2 py-0.5 rounded text-[0.73rem] bg-slate-100 text-slate-500 border border-slate-200 whitespace-nowrap;
-}
-
-/* ── Animaciones de modal ──────────────────────────────────────────────── */
-@keyframes overlayIn {
-    from {
-        opacity: 0;
-    }
-    to {
-        opacity: 1;
-    }
-}
-
-@keyframes modalIn {
-    from {
-        opacity: 0;
-        transform: translateY(12px) scale(.98);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-}
-
-.modal-anim-overlay {
-    animation: overlayIn .2s ease;
-}
-
-.modal-anim-box {
-    animation: modalIn .2s ease;
-}
-
-/* ── Vue TransitionGroup 'toast' ───────────────────────────────────────── */
-.toast-enter-active, .toast-leave-active {
-    transition: opacity .25s ease, transform .25s ease;
-}
-
-.toast-enter-from, .toast-leave-to {
-    opacity: 0;
-    transform: translateX(100%);
+@media (prefers-reduced-motion: reduce) {
+    .sheet-overlay, .sheet-box { animation: none; }
+    .toast-enter-active, .toast-leave-active { transition: none; }
 }

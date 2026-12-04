@@ -1,398 +1,233 @@
 <template>
-  <div>
-    <!-- Cabecera -->
-    <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
-      <h1 class="text-[1.55rem] font-bold tracking-tight">Movimientos</h1>
-      <button class="btn btn-primary" @click="openNew">+ Añadir</button>
+  <div class="flex flex-col gap-4 md:max-w-[720px]">
+    <header class="flex items-center justify-between gap-2 flex-wrap">
+      <h1 class="page-title">Movimientos</h1>
+      <MonthNav v-model:year="year" v-model:month="month" />
+    </header>
+
+    <label class="relative block">
+      <span class="sr-only">Buscar</span>
+      <AppIcon name="search" :size="18" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none" />
+      <input v-model="text" type="search" class="input pl-10" placeholder="Buscar concepto, nota o importe">
+    </label>
+
+    <div class="flex items-center gap-1.5 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 pb-0.5">
+      <button v-for="f in TYPE_FILTERS" :key="f.key" class="chip" :aria-pressed="type === f.key" @click="type = f.key">
+        {{ f.label }}
+      </button>
+      <button class="chip px-3" :aria-pressed="showMore || activeExtra > 0" :aria-expanded="showMore"
+              aria-controls="more-filters" @click="showMore = !showMore">
+        <AppIcon name="filter" :size="18" />
+        <span :class="activeExtra ? '' : 'sr-only'">{{ activeExtra ? activeExtra : 'Más filtros' }}</span>
+      </button>
     </div>
 
-    <!-- Filtros -->
-    <div class="bg-white rounded-xl shadow-sm overflow-hidden px-5 py-4 mb-4">
-      <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-[2fr_repeat(5,1fr)] gap-3 items-end">
-        <input v-model="filters.text" type="search" placeholder="Buscar por concepto…" class="input">
-        <select v-model="filters.month" class="input">
-          <option :value="0">Todos los meses</option>
-          <option v-for="(name, i) in MONTHS" :key="i" :value="i + 1">{{ name }}</option>
-        </select>
-        <select v-model="filters.year" class="input">
-          <option :value="0">Todos los años</option>
-          <option v-for="y in availableYears" :key="y" :value="y">{{ y }}</option>
-        </select>
-        <select v-model="filters.type" class="input">
-          <option value="">Todos los tipos</option>
-          <option v-for="(v, k) in TYPES" :key="k" :value="k">{{ v.label }}</option>
-        </select>
-        <select v-model="filters.categoryId" class="input">
-          <option value="">Todas las categorías</option>
+    <div v-if="showMore" id="more-filters" class="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-2xl bg-wash p-3">
+      <label class="flex flex-col gap-1"><span class="label">Categoría</span>
+        <select v-model="categoryId" class="input bg-white">
+          <option value="">Todas</option>
           <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
         </select>
-        <select v-model="filters.bankId" class="input">
-          <option value="">Todos los bancos</option>
+      </label>
+      <label class="flex flex-col gap-1"><span class="label">Banco</span>
+        <select v-model="bankId" class="input bg-white">
+          <option value="">Todos</option>
           <option v-for="b in banks" :key="b.id" :value="b.id">{{ b.name }}</option>
         </select>
-        <select v-model="filters.periodicity" class="input">
-          <option value="">Todas las periodicidades</option>
-          <option v-for="(v, k) in PERIODICITIES" :key="k" :value="k">{{ v }}</option>
+      </label>
+      <label class="flex flex-col gap-1"><span class="label">Repetición</span>
+        <select v-model="repeat" class="input bg-white">
+          <option value="">Todos</option>
+          <option value="unico">Solo únicos</option>
+          <option value="fijo">Solo fijos</option>
         </select>
-      </div>
+      </label>
+      <button v-if="activeExtra" class="btn btn-ghost btn-sm justify-self-start sm:col-span-3" @click="clearExtra">
+        Quitar filtros
+      </button>
     </div>
 
-    <!-- Tabla -->
-    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
-      <div class="flex items-center justify-between px-5 py-3 border-b border-slate-200 font-semibold text-sm bg-slate-50">
-        <span>{{ filteredTx.length }} movimiento{{ filteredTx.length !== 1 ? 's' : '' }}</span>
-      </div>
-      <p v-if="filteredTx.length === 0" class="py-10 px-6 text-center text-slate-500 text-sm">
-        No hay movimientos con los filtros seleccionados.
-      </p>
-      <template v-else>
-        <!-- Mobile cards -->
-        <div class="md:hidden divide-y divide-slate-100">
-          <div v-for="tx in filteredTx" :key="tx.id" class="flex items-start gap-3 px-4 py-3 hover:bg-slate-50">
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center gap-2 mb-0.5">
-                <span class="badge" :style="{ background: TYPES[tx.type]?.color }">{{ TYPES[tx.type]?.label || tx.type }}</span>
-                <span class="text-[0.72rem] text-slate-400">{{ fmt.date(tx.date) }}</span>
-              </div>
-              <div class="text-sm font-medium text-slate-800 truncate">{{ conceptsMap[tx.conceptId] ?? '—' }}</div>
-              <div class="flex flex-wrap items-center gap-x-1.5 mt-0.5 text-[0.72rem] text-slate-400">
-                <span>{{ catsMap[tx.categoryId]?.name ?? '—' }}</span>
-                <template v-if="banksMap[tx.bankId]">
-                  <span>·</span>
-                  <span class="inline-flex items-center gap-1">
-                    <span class="inline-block w-1.5 h-1.5 rounded-full" :style="{ background: banksMap[tx.bankId].color }"></span>
-                    {{ banksMap[tx.bankId].name }}
-                  </span>
-                </template>
-                <span>·</span>
-                <span>{{ PERIODICITIES[tx.periodicity] }}{{ tx.periodicityMultiplier > 1 ? ` x${tx.periodicityMultiplier}` : '' }}{{ tx.repeatsAnnually ? ' ↺' : '' }}</span>
-              </div>
-            </div>
-            <div class="flex-shrink-0 text-right">
-              <div class="font-bold text-sm mb-1.5" :class="tx.type === 'ingreso' ? 'text-emerald-500' : 'text-red-500'">
-                {{ fmt.currency(tx.amount) }}
-              </div>
-              <div class="flex gap-1 justify-end">
-                <button class="btn btn-sm btn-secondary" title="Editar" @click="openEdit(tx)">✏️</button>
-                <button class="btn btn-sm btn-danger" title="Eliminar" @click="deleteTx(tx)">🗑️</button>
-              </div>
-            </div>
-          </div>
-        </div>
-        <!-- Desktop table -->
-        <div class="hidden md:block overflow-x-auto">
-          <table class="w-full border-collapse text-sm">
-            <thead>
-              <tr>
-                <th
-                  class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap cursor-pointer select-none hover:text-indigo-500"
-                  @click="toggleSort('date')"
-                >Fecha{{ sortIndicator('date') }}</th>
-                <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Tipo</th>
-                <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Categoría</th>
-                <th
-                  class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap cursor-pointer select-none hover:text-indigo-500"
-                  @click="toggleSort('concept')"
-                >Concepto{{ sortIndicator('concept') }}</th>
-                <th
-                  class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap cursor-pointer select-none hover:text-indigo-500"
-                  @click="toggleSort('amount')"
-                >Importe{{ sortIndicator('amount') }}</th>
-                <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Periodicidad</th>
-                <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Banco</th>
-                <th class="px-4 py-3 text-left border-b border-slate-200 text-[0.72rem] uppercase tracking-[0.06em] text-slate-500 bg-slate-50 font-bold whitespace-nowrap">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="tx in filteredTx" :key="tx.id" class="hover:bg-slate-50">
-                <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ fmt.date(tx.date) }}</td>
-                <td class="px-4 py-3 border-b border-slate-200 align-middle">
-                  <span class="badge" :style="{ background: TYPES[tx.type]?.color }">
-                    {{ TYPES[tx.type]?.label || tx.type }}
-                  </span>
-                </td>
-                <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ catsMap[tx.categoryId]?.name || '—' }}</td>
-                <td class="px-4 py-3 border-b border-slate-200 align-middle">{{ conceptsMap[tx.conceptId] ?? '—' }}</td>
-                <td
-                  class="px-4 py-3 border-b border-slate-200 align-middle font-bold"
-                  :class="tx.type === 'ingreso' ? 'text-emerald-500' : 'text-red-500'"
-                >{{ fmt.currency(tx.amount) }}</td>
-                <td class="px-4 py-3 border-b border-slate-200 align-middle">
-                  <span class="tag">
-                    {{ PERIODICITIES[tx.periodicity] }}{{ tx.periodicityMultiplier > 1 ? ` x${tx.periodicityMultiplier}` : '' }}
-                  </span>
-                  <span v-if="tx.repeatsAnnually" class="tag ml-1" title="Se repite cada año">↺</span>
-                </td>
-                <td class="px-4 py-3 border-b border-slate-200 align-middle">
-                  <template v-if="banksMap[tx.bankId]">
-                    <span
-                      class="inline-block w-2 h-2 rounded-full align-middle mr-1"
-                      :style="{ background: banksMap[tx.bankId].color }"
-                    ></span>
-                    {{ banksMap[tx.bankId].name }}
-                  </template>
-                  <template v-else>—</template>
-                </td>
-                <td class="px-4 py-3 border-b border-slate-200 align-middle">
-                  <div class="flex gap-1.5">
-                    <button class="btn btn-sm btn-secondary" title="Editar" @click="openEdit(tx)">✏️</button>
-                    <button class="btn btn-sm btn-danger"    title="Eliminar" @click="deleteTx(tx)">🗑️</button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+    <p class="text-sm text-muted" aria-live="polite">
+      {{ filtered.length }} movimiento{{ filtered.length === 1 ? '' : 's' }}
+      <template v-if="filtered.length"> · <span class="num">{{ net >= 0 ? '+' : '−' }}{{ fmt.amount(Math.abs(net)) }}</span></template>
+    </p>
+
+    <div v-if="filtered.length === 0" class="rounded-2xl bg-wash px-4 py-6 text-center text-[15px]">
+      <template v-if="allTx.length === 0">Todavía no hay movimientos. Pulsa ＋ para apuntar el primero.</template>
+      <template v-else-if="text || type || activeExtra">
+        Nada coincide con la búsqueda.
+        <button class="font-bold text-accent-ink underline underline-offset-2 min-h-11 ml-1" @click="clearAll">Quitar filtros</button>
       </template>
+      <template v-else>No hay movimientos en este periodo.</template>
     </div>
 
-    <!-- Modal añadir / editar -->
-    <AppModal
-      v-if="showModal"
-      :title="editing ? 'Editar movimiento' : 'Nuevo movimiento'"
-      @close="closeModal"
-    >
-      <TransactionForm
-        :tx="editing?.formTx ?? null"
-        :banks="banks"
-        :categories="categories"
-        :concepts="concepts"
-        @submit="saveTx"
-        @cancel="closeModal"
-      />
-    </AppModal>
-
-    <!-- Qué ocurrencias de un recurrente cambiar o eliminar -->
-    <AppModal
-      v-if="choosing"
-      :title="choosing.action === 'edit' ? 'Editar movimiento recurrente' : 'Eliminar movimiento recurrente'"
-      @close="choosing = null"
-    >
-      <p class="text-sm text-slate-600 mb-4">
-        «{{ txName(choosing.tx) }}» se repite {{ seriesLabel(choosing.tx) }}.
-        ¿Qué quieres {{ choosing.action === 'edit' ? 'cambiar' : 'eliminar' }}?
-      </p>
-      <div class="flex flex-col gap-2">
-        <button class="btn btn-secondary" @click="chooseScope('one')">
-          Solo la del {{ fmt.date(choosing.date) }}
-        </button>
-        <button
-          v-if="!choosing.tx.repeatsAnnually"
-          class="btn btn-secondary"
-          @click="chooseScope('future')"
-        >
-          La del {{ fmt.date(choosing.date) }} y las siguientes
-        </button>
-        <button
-          class="btn"
-          :class="choosing.action === 'edit' ? 'btn-secondary' : 'btn-danger'"
-          @click="chooseScope('all')"
-        >
-          Toda la serie ({{ seriesRange(choosing.tx) }})
-        </button>
-      </div>
-      <div class="flex justify-end pt-4 mt-4 border-t border-slate-200">
-        <button class="btn btn-secondary" @click="choosing = null">Cancelar</button>
-      </div>
-    </AppModal>
-
-    <!-- Confirmar la eliminación de un movimiento único o de una serie entera -->
-    <AppModal v-if="confirmingDelete" title="Eliminar movimiento" @close="confirmingDelete = null">
-      <p class="text-sm text-slate-600">
-        <template v-if="confirmingDelete.periodicity === 'unico'">
-          Se eliminará «{{ txName(confirmingDelete) }}» del {{ fmt.date(confirmingDelete.date) }}.
-        </template>
-        <template v-else>
-          Se eliminará toda la serie «{{ txName(confirmingDelete) }}» ({{ seriesRange(confirmingDelete) }}).
-        </template>
-        No se puede deshacer.
-      </p>
-      <div class="flex justify-end gap-2 pt-4 mt-4 border-t border-slate-200">
-        <button class="btn btn-secondary" @click="confirmingDelete = null">Cancelar</button>
-        <button class="btn btn-danger" @click="deleteSeries(confirmingDelete)">Eliminar</button>
-      </div>
-    </AppModal>
+    <section v-for="g in groups" :key="g.date" :aria-label="dayLabel(g.date)" class="-mx-4 md:mx-0">
+      <h2 class="flex items-baseline justify-between px-4 py-1.5 bg-wash text-[13px] md:rounded-lg">
+        <span class="font-bold">{{ dayLabel(g.date) }}</span>
+        <span class="num text-muted">{{ g.total >= 0 ? '+' : '−' }}{{ fmt.amount(Math.abs(g.total)) }}</span>
+      </h2>
+      <ul>
+        <li v-for="o in g.items" :key="o.id + '-' + o.date" class="relative overflow-hidden border-b border-line last:border-b-0">
+          <div class="absolute inset-y-0 right-0 flex" :aria-hidden="swiped !== rowKey(o)">
+            <button class="w-20 bg-ink text-white text-sm font-bold" :tabindex="swiped === rowKey(o) ? 0 : -1"
+                    @click="act('edit', o)">Editar</button>
+            <button class="w-20 bg-accent-ink text-white text-sm font-bold" :tabindex="swiped === rowKey(o) ? 0 : -1"
+                    @click="act('delete', o)">Borrar</button>
+          </div>
+          <button
+            class="relative flex items-center gap-3 w-full min-h-[62px] px-4 bg-paper text-left transition-transform duration-200 ease-out hover:bg-[#F6F6F3]"
+            :style="{ transform: `translateX(${offsetOf(o)}px)` }"
+            :aria-label="`${nameOf(o)}, ${fmt.amount(o.amount)} euros. Editar`"
+            @click="tap(o)"
+            @touchstart.passive="touchStart($event, o)"
+            @touchmove.passive="touchMove($event, o)"
+            @touchend="touchEnd(o)"
+          >
+            <span class="flex-1 min-w-0">
+              <span class="flex items-center gap-1.5 text-[16px] truncate">
+                {{ nameOf(o) }}
+                <AppIcon v-if="o.periodicity !== 'unico'" name="repeat" :size="14" :stroke="2" class="text-muted shrink-0" />
+              </span>
+              <span class="flex items-center gap-1.5 text-[13px] text-muted truncate">
+                {{ subtitle(o) }}
+                <template v-if="banksMap[o.bankId]">
+                  <span v-if="subtitle(o)">·</span>
+                  <span class="dot" :style="{ background: banksMap[o.bankId].color }"></span>{{ banksMap[o.bankId].name }}
+                </template>
+              </span>
+            </span>
+            <span class="num text-[16px] shrink-0" :class="toneOf(o)">
+              {{ o.type === 'ingreso' ? '+' : '' }}{{ fmt.amount(o.amount) }}
+            </span>
+          </button>
+        </li>
+      </ul>
+    </section>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
-import { useRoute }        from 'vue-router'
-import { db }                       from '../db.js'
-import { TYPES, PERIODICITIES, MONTHS } from '../constants.js'
-import { fmt }                      from '../utils.js'
-import { expandTransactions }       from '../recurrence.js'
-import { useToast }        from '../composables/useToast.js'
-import AppModal            from '../components/AppModal.vue'
-import TransactionForm     from '../components/TransactionForm.vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { db, onDataChange } from '../db.js'
+import { fmt } from '../utils.js'
+import { expandTransactions } from '../recurrence.js'
+import { groupByDay, matchesSearch, signed } from '../summary.js'
+import { useTransactionSheet } from '../composables/useTransactionSheet.js'
+import AppIcon from '../components/AppIcon.vue'
+import MonthNav from '../components/MonthNav.vue'
 
-const toast = useToast()
-const route = useRoute()
+const sheet = useTransactionSheet()
 
-const transactions = ref([])
-const banks        = ref([])
-const categories   = ref([])
-const concepts     = ref([])
-const showModal    = ref(false)
-// { scope: 'one' | 'future' | 'all', id, date, formTx } while editing; null for a new one
-const editing          = ref(null)
-const choosing         = ref(null) // { action: 'edit' | 'delete', tx, date }
-const confirmingDelete = ref(null)
-
-const sortField = ref('date')
-const sortDir   = ref(-1)
+const TYPE_FILTERS = [
+  { key: '',        label: 'Todo'     },
+  { key: 'gasto',   label: 'Gastos'   },
+  { key: 'ingreso', label: 'Ingresos' },
+  { key: 'aparte',  label: 'Apartado' },
+]
 
 const now = new Date()
-const filters = reactive({
-  text: '', type: '', categoryId: '', bankId: '', periodicity: '',
-  month: route.query.month ? Number(route.query.month) : now.getMonth() + 1,
-  year:  route.query.year  ? Number(route.query.year)  : now.getFullYear(),
-})
+const year       = ref(now.getFullYear())
+const month      = ref(now.getMonth() + 1)
+const text       = ref('')
+const type       = ref('')
+const categoryId = ref('')
+const bankId     = ref('')
+const repeat     = ref('')
+const showMore   = ref(false)
+
+const allTx      = ref([])
+const banks      = ref([])
+const categories = ref([])
+const concepts   = ref([])
 
 const banksMap    = computed(() => Object.fromEntries(banks.value.map((b) => [b.id, b])))
-const conceptsMap = computed(() => Object.fromEntries(concepts.value.map((co) => [co.id, co.name])))
+const catsMap     = computed(() => Object.fromEntries(categories.value.map((c) => [c.id, c.name])))
+const conceptsMap = computed(() => Object.fromEntries(concepts.value.map((c) => [c.id, c.name])))
 
-const availableYears = computed(() => {
-  const end = now.getFullYear() + 5
-  return Array.from({ length: end - 2026 + 1 }, (_, i) => 2026 + i)
-})
-const catsMap  = computed(() => Object.fromEntries(categories.value.map((c) => [c.id, c])))
+const nameOf  = (o) => conceptsMap.value[o.conceptId] ?? o.concept ?? catsMap.value[o.categoryId] ?? 'Sin concepto'
+// The category, unless the row already uses it as its name for lack of a concept.
+const subtitle = (o) => (conceptsMap.value[o.conceptId] || o.concept ? catsMap.value[o.categoryId] ?? 'Sin categoría' : '')
+const toneOf  = (o) => (o.type === 'ingreso' ? 'text-income' : o.type === 'gasto' ? '' : 'text-aside')
 
-const expandedTx = computed(() =>
-  expandTransactions(transactions.value, filters.year, filters.month)
-)
+const activeExtra = computed(() => [categoryId.value, bankId.value, repeat.value].filter(Boolean).length)
+function clearExtra() { categoryId.value = ''; bankId.value = ''; repeat.value = '' }
+function clearAll() { clearExtra(); text.value = ''; type.value = '' }
 
-const filteredTx = computed(() =>
-  expandedTx.value
-    .filter((tx) => {
-      if (filters.type        && tx.type        !== filters.type)               return false
-      if (filters.categoryId  && tx.categoryId  !== Number(filters.categoryId)) return false
-      if (filters.bankId      && tx.bankId      !== Number(filters.bankId))     return false
-      if (filters.periodicity && tx.periodicity !== filters.periodicity)        return false
-      if (filters.text) {
-        const conceptName = conceptsMap.value[tx.conceptId] ?? ''
-        if (!conceptName.toLowerCase().includes(filters.text.toLowerCase())) return false
-      }
-      return true
-    })
-    .sort((a, b) => {
-      let va = a[sortField.value]
-      let vb = b[sortField.value]
-      if (sortField.value === 'date')    { va = new Date(va); vb = new Date(vb) }
-      if (sortField.value === 'amount')  { va = Number(va);   vb = Number(vb)   }
-      if (sortField.value === 'concept') { va = conceptsMap.value[a.conceptId] ?? ''; vb = conceptsMap.value[b.conceptId] ?? '' }
-      if (va < vb) return -sortDir.value
-      if (va > vb) return sortDir.value
-      return 0
-    })
-)
+const filtered = computed(() => expandTransactions(allTx.value, year.value, month.value).filter((o) => {
+  if (type.value === 'aparte' ? !['ahorro', 'inversion'].includes(o.type) : type.value && o.type !== type.value) return false
+  if (categoryId.value && o.categoryId !== Number(categoryId.value)) return false
+  if (bankId.value && o.bankId !== Number(bankId.value)) return false
+  if (repeat.value === 'unico' && o.periodicity !== 'unico') return false
+  if (repeat.value === 'fijo' && o.periodicity === 'unico') return false
+  return matchesSearch(o, text.value, { concept: nameOf(o), category: catsMap.value[o.categoryId] })
+}))
+const groups = computed(() => groupByDay(filtered.value))
+const net    = computed(() => filtered.value.reduce((s, o) => s + signed(o), 0))
+
+const dayFmt = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })
+function dayLabel(iso) {
+  const label = dayFmt.format(new Date(iso + 'T00:00:00'))
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+// ── Deslizar una fila para ver Editar y Borrar; tocarla la edita ──────────
+const ACTIONS_WIDTH = 160
+const rowKey  = (o) => `${o.id}-${o.date}`
+const swiped  = ref(null)
+const drag    = ref(null) // { key, x0, y0, dx, horizontal }
+
+function offsetOf(o) {
+  const key = rowKey(o)
+  if (drag.value?.key === key && drag.value.horizontal) {
+    const base = swiped.value === key ? -ACTIONS_WIDTH : 0
+    return Math.min(0, Math.max(-ACTIONS_WIDTH, base + drag.value.dx))
+  }
+  return swiped.value === key ? -ACTIONS_WIDTH : 0
+}
+
+function touchStart(e, o) {
+  const t = e.touches[0]
+  drag.value = { key: rowKey(o), x0: t.clientX, y0: t.clientY, dx: 0, horizontal: null }
+}
+function touchMove(e) {
+  const d = drag.value
+  if (!d) return
+  const t = e.touches[0]
+  const dx = t.clientX - d.x0, dy = t.clientY - d.y0
+  if (d.horizontal === null && Math.hypot(dx, dy) > 8) d.horizontal = Math.abs(dx) > Math.abs(dy)
+  if (d.horizontal) d.dx = dx
+}
+// A swipe can end in a click on some browsers; ignore only one that comes right after it.
+let swipedAt = 0
+function touchEnd(o) {
+  const d = drag.value
+  drag.value = null
+  if (!d?.horizontal) return
+  swipedAt = Date.now()
+  const key = rowKey(o)
+  const open = swiped.value === key
+  swiped.value = (open ? d.dx < 40 : d.dx < -50) ? key : null
+}
+
+function tap(o) {
+  if (Date.now() - swipedAt < 350) return
+  if (swiped.value) { swiped.value = null; return }
+  sheet.edit(o)
+}
+
+function act(action, o) {
+  swiped.value = null
+  if (action === 'edit') sheet.edit(o)
+  else sheet.remove(o)
+}
 
 async function loadData() {
-  ;[transactions.value, banks.value, categories.value, concepts.value] = await Promise.all([
-    db.transactions.getAll(),
-    db.banks.getAll(),
-    db.categories.getAll(),
-    db.concepts.getAll(),
+  ;[allTx.value, banks.value, categories.value, concepts.value] = await Promise.all([
+    db.transactions.getAll(), db.banks.getAll(), db.categories.getAll(), db.concepts.getAll(),
   ])
 }
 
-onMounted(loadData)
-
-const EVERY = {
-  diario:  ['cada día',    'días'],
-  semanal: ['cada semana', 'semanas'],
-  mensual: ['cada mes',    'meses'],
-  anual:   ['cada año',    'años'],
-}
-
-const txName = (tx) =>
-  conceptsMap.value[tx.conceptId] ?? tx.concept ?? catsMap.value[tx.categoryId]?.name ?? TYPES[tx.type]?.label
-
-function seriesLabel(tx) {
-  const [one, many] = EVERY[tx.periodicity] ?? ['', '']
-  return tx.periodicityMultiplier > 1 ? `cada ${tx.periodicityMultiplier} ${many}` : one
-}
-
-function seriesRange(tx) {
-  if (!tx.endDate) return `desde el ${fmt.date(tx.date)}, sin fecha de fin`
-  const range = `del ${fmt.date(tx.date)} al ${fmt.date(tx.endDate)}`
-  return tx.repeatsAnnually ? `${range}, todos los años` : range
-}
-
-// The occurrences in the list are virtual copies; changes go to the record they came from.
-const originalOf = (occ) => transactions.value.find((t) => t.id === occ.id) ?? occ
-// Without a year filter the list shows the records themselves, not dated occurrences.
-const isOccurrence = (tx) => tx.periodicity !== 'unico' && filters.year !== 0
-
-function openNew() { editing.value = null; showModal.value = true }
-
-function openEdit(occ) {
-  const tx = originalOf(occ)
-  if (isOccurrence(tx)) choosing.value = { action: 'edit', tx, date: occ.date }
-  else startEdit('all', tx, occ.date)
-}
-
-function deleteTx(occ) {
-  const tx = originalOf(occ)
-  if (isOccurrence(tx)) choosing.value = { action: 'delete', tx, date: occ.date }
-  else confirmingDelete.value = tx
-}
-
-function chooseScope(scope) {
-  const { action, tx, date } = choosing.value
-  choosing.value = null
-  if (action === 'edit') startEdit(scope, tx, date)
-  else if (scope === 'one') run(() => db.transactions.skipOccurrence(tx.id, date), 'Ocurrencia eliminada')
-  else if (scope === 'future') run(() => db.transactions.endBefore(tx.id, date), 'Serie terminada')
-  else deleteSeries(tx)
-}
-
-function startEdit(scope, tx, date) {
-  const formTx = scope === 'one'
-    ? { ...tx, periodicity: 'unico', periodicityMultiplier: 1, date, endDate: null, repeatsAnnually: false }
-    : scope === 'future' ? { ...tx, date } : { ...tx }
-  editing.value = { scope, id: tx.id, date, formTx }
-  showModal.value = true
-}
-
-function closeModal() { showModal.value = false; editing.value = null }
-
-async function saveTx(data) {
-  const e = editing.value
-  const done = await run(() => {
-    if (!e)                 return db.transactions.add(data)
-    if (e.scope === 'one')    return db.transactions.replaceOccurrence(e.id, e.date, data)
-    if (e.scope === 'future') return db.transactions.splitAt(e.id, data)
-    return db.transactions.update(e.id, data)
-  }, e ? 'Movimiento actualizado' : 'Movimiento añadido')
-  if (done) closeModal()
-}
-
-function deleteSeries(tx) {
-  confirmingDelete.value = null
-  run(() => db.transactions.delete(tx.id), tx.periodicity === 'unico' ? 'Movimiento eliminado' : 'Serie eliminada')
-}
-
-/** Runs a write, reloads and reports it; returns whether it worked. */
-async function run(write, message) {
-  try {
-    await write()
-  } catch (err) {
-    toast.error('No se pudo guardar: ' + err.message)
-    return false
-  }
-  toast.success(message)
-  await loadData()
-  return true
-}
-
-function toggleSort(field) {
-  if (sortField.value === field) sortDir.value *= -1
-  else { sortField.value = field; sortDir.value = -1 }
-}
-
-function sortIndicator(field) {
-  if (sortField.value !== field) return ''
-  return sortDir.value > 0 ? ' ↑' : ' ↓'
-}
+let stop
+onMounted(() => { loadData(); stop = onDataChange(loadData) })
+onUnmounted(() => stop?.())
 </script>
