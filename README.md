@@ -13,6 +13,7 @@ Personal finance PWA for tracking income, expenses, savings and investments, vis
 | Backup | Dropbox (the user's own account), or a file |
 | Offline and install | `vite-plugin-pwa` |
 | Charts | Chart.js 4 |
+| Fonts | Atkinson Hyperlegible Next and Mono, bundled with the app |
 | Routing | Vue Router 5 (hash mode) |
 | Hosting | Cloudflare Workers (static files) |
 
@@ -44,12 +45,13 @@ pnpm run deploy  # Test, build and publish to Cloudflare
 ```
 src/
 ├── main.js                  # Entry point
-├── App.vue                  # Layout: sidebar, router-view, toasts, backup warning, update notice
+├── App.vue                  # Layout: bottom bar on mobile, sidebar on desktop, transaction sheet, toasts, backup warning, update notice
 ├── router.js                # Routes
 ├── db.js                    # What the views use: talks to the database worker
 ├── constants.js             # TYPES, PERIODICITIES, MONTHS
-├── utils.js                 # fmt.currency, fmt.date, todayISO
+├── utils.js                 # fmt (currency, amount, date, ago), todayISO
 ├── recurrence.js            # Recurring transactions logic
+├── summary.js               # Totals, upcoming fixed charges, day grouping, search
 ├── data/
 │   ├── database.js          # Schema and migrations
 │   ├── repository.js        # Reads and writes, camelCase↔snake_case
@@ -59,10 +61,14 @@ src/
 │   └── dbWorker.js          # The worker that owns the database
 ├── composables/
 │   ├── useBackup.js         # Reactive state of the backup service
-│   └── useToast.js          # Reactive toast notifications singleton
-├── components/              # AppModal, AppToast, TransactionForm
-└── views/                   # Dashboard, Transactions, Banks, Categories, Backup
+│   ├── useToast.js          # Toast notifications, with an optional action such as undo
+│   ├── useConfirm.js        # Confirmation dialog
+│   └── useTransactionSheet.js # Open add, edit or delete from any view
+├── components/              # AppModal, TransactionSheet, TransactionForm, ConfirmDialog, MonthNav, SyncStatus, AppIcon, AppToast
+└── views/                   # Dashboard, Transactions, Fixed, More, Banks, Categories, Backup
 
+DESIGN.md                    # Visual system: colours, type, components
+PRODUCT.md                   # Who it is for and what it must answer
 docs/decisions/              # Decisions taken, and why
 scripts/deploy.sh            # Test, build and publish
 ```

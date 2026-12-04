@@ -1,7 +1,5 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
-
 ## Platform
 
 web
@@ -40,7 +38,7 @@ Una app de finanzas sin servidor ni cuenta: los datos viven solo en el dispositi
 - Solo una pestaña abierta a la vez por navegador; la segunda muestra un mensaje.
 - La dirección (https://app.cmoni.workers.dev) no puede cambiar.
 - Interfaz solo en castellano, importes en euros con formato es-ES.
-- Pantallas actuales: Resumen, Movimientos, Bancos, Categorías (con sus conceptos) y Copia de seguridad.
+- Pantallas: Resumen, Movimientos, Fijos y Más (Bancos, Categorías con sus conceptos y Copia de seguridad).
 
 ## Brand Commitments
 

@@ -22,10 +22,10 @@ Los tokens están en `src/assets/styles.css` (`@theme`) y se usan como clases de
 | `aside` | #2E5AA8 | Ahorro e inversión («Apartado») |
 | `warn-wash` / `warn-ink` | #FFF4D6 / #6B4800 | Avisos de la copia |
 
-En modo oscuro (según el sistema, `prefers-color-scheme`) los mismos tokens cambian de valor: papel #121211, tinta #F1F1ED, `accent-ink` se aclara a #FF8A57 para seguir pasando AA, e ingresos y apartado a #5CC98A y #8EADEB. Hay tokens propios para lo que en claro era blanco o fijo: `surface` (campos y botones secundarios), `hover`, `faint` (asa y textos de ejemplo), `on-ink` (texto sobre tinta), `accent-strong` (rellenos naranjas con texto blanco) y `toast`. Ningún componente usa `bg-white` ni colores escritos a mano; la gráfica lee los tokens al dibujarse y se redibuja al cambiar el modo.
+En modo oscuro (según el sistema, `prefers-color-scheme`) los mismos tokens cambian de valor: papel #121211, tinta #F1F1ED, `accent-ink` se aclara a #FF8A57 para seguir pasando AA, e ingresos y apartado a #5CC98A y #8EADEB. Hay tokens propios para lo que en claro era blanco o fijo: `surface` (campos y botones secundarios), `hover`, `faint` (asa y textos de ejemplo), `on-ink` (texto sobre tinta), `accent-strong` (rellenos naranjas con texto blanco) y `toast`. Los colores salen siempre de los tokens. Solo llevan blanco fijo los textos sobre rellenos que son oscuros en los dos modos: el ＋, «Añadir», «Borrar» al deslizar, las iniciales de los bancos y los avisos. La gráfica lee los tokens al dibujarse y se redibuja al cambiar el modo.
 
 Reglas:
-- El naranja `accent` no lleva texto encima, salvo el ＋ (un icono grueso, a unos 3,3:1). Un botón con texto va en `ink`, o en `accent-ink` si es el «Añadir» del escritorio o una acción de eliminar.
+- El naranja `accent` no lleva texto encima, salvo el ＋ (un icono grueso, a unos 3,3:1). Un botón con texto va en `ink`, o en `accent-strong` si es el «Añadir» del escritorio o la confirmación de eliminar; `.btn-danger` lleva el texto en `accent-ink`.
 - Los gastos van en tinta, no en rojo: son lo normal. El rojo-naranja se reserva para acciones y para un saldo negativo.
 - Los colores de los bancos los elige el usuario y solo aparecen como un punto o como el círculo con sus iniciales.
 
@@ -49,7 +49,7 @@ Atkinson Hyperlegible Next (texto) y Atkinson Hyperlegible Mono (cifras), servid
 
 ## Componentes
 
-- `.btn` (44px) con las variantes `-primary` (tinta), `-secondary` (blanco con borde), `-danger`, `-ghost` y `-icon`; el botón principal de un panel mide 56px.
+- `.btn` (44px) con las variantes `-primary` (tinta), `-secondary` (`surface` con borde), `-danger`, `-ghost` y `-icon`; el botón principal de un panel mide 56px.
 - `.chip` (40px, redondo): un filtro activo se pinta en tinta, con `aria-pressed`.
 - El selector de tipo es un grupo de cuatro botones sobre `field`, con el elegido en tinta.
 - Los avisos (toast): uno cada vez, oscuros en los dos modos, con un icono y un botón para cerrarlos, encima de la barra inferior. Pueden llevar una acción, como «Deshacer». Los errores van en `accent-strong`, duran 6 s y llevan `role="alert"`.

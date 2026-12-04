@@ -25,7 +25,7 @@
       <nav aria-label="Principal" class="hidden md:flex fixed inset-y-0 left-0 w-60 flex-col border-r border-line bg-paper z-[200]">
         <div class="px-6 pt-6 pb-4 text-2xl font-bold tracking-tight">cMoni</div>
         <div class="px-4 pb-3">
-          <button class="btn btn-block h-12 rounded-xl bg-accent-strong text-white hover:bg-accent-deep" @click="sheet.add()">
+          <button class="btn btn-block h-12 rounded-xl bg-accent-strong text-white hover:bg-accent-strong/85" @click="sheet.add()">
             <AppIcon name="plus" :size="20" :stroke="2.4" />Añadir
           </button>
         </div>

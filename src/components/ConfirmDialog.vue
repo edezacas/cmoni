@@ -3,7 +3,7 @@
     <p class="text-[15px] text-muted">{{ question.message }}</p>
     <div class="grid grid-cols-2 gap-2 mt-6">
       <button class="btn btn-secondary" @click="answer(false)">Cancelar</button>
-      <button class="btn btn-primary" :class="question.danger && '!bg-accent-strong !text-white hover:!bg-accent-deep'" autofocus
+      <button class="btn btn-primary" :class="question.danger && '!bg-accent-strong !text-white hover:!bg-accent-strong/85'" autofocus
               @click="answer(true)">{{ question.action }}</button>
     </div>
   </AppModal>
