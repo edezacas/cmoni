@@ -5,12 +5,12 @@ export const columns = {
     concepts: ['category_id', 'name'],
     transactions: [
         'type', 'category_id', 'concept', 'concept_id', 'amount', 'periodicity', 'periodicity_multiplier',
-        'date', 'end_date', 'repeats_annually', 'bank_id', 'notes',
+        'date', 'end_date', 'repeats_annually', 'bank_id', 'notes', 'skipped_dates',
     ],
 }
 
 function txToApp(row) {
-    const {category_id, bank_id, concept_id, periodicity_multiplier, end_date, repeats_annually, ...rest} = row
+    const {category_id, bank_id, concept_id, periodicity_multiplier, end_date, repeats_annually, skipped_dates, ...rest} = row
     return {
         ...rest,
         categoryId:            category_id,
@@ -19,11 +19,12 @@ function txToApp(row) {
         periodicityMultiplier: periodicity_multiplier,
         endDate:               end_date,
         repeatsAnnually:       !!repeats_annually,
+        skippedDates:          JSON.parse(skipped_dates),
     }
 }
 
 function txToDB(data) {
-    const {categoryId, bankId, conceptId, periodicityMultiplier, endDate, repeatsAnnually, ...rest} = data
+    const {categoryId, bankId, conceptId, periodicityMultiplier, endDate, repeatsAnnually, skippedDates, ...rest} = data
     return {
         ...rest,
         category_id:            categoryId ?? null,
@@ -32,7 +33,16 @@ function txToDB(data) {
         periodicity_multiplier: periodicityMultiplier ?? 1,
         end_date:               endDate ?? null,
         repeats_annually:       repeatsAnnually ? 1 : 0,
+        // Left out when not given, so a form that does not know about them keeps them.
+        skipped_dates:          skippedDates === undefined ? undefined : JSON.stringify(skippedDates),
     }
+}
+
+/** The day before an ISO date ('YYYY-MM-DD'), whatever the time zone. */
+function dayBefore(iso) {
+    const d = new Date(iso + 'T00:00:00Z')
+    d.setUTCDate(d.getUTCDate() - 1)
+    return d.toISOString().slice(0, 10)
 }
 
 /** The app's data on an open SQLite database. Synchronous: it runs in the database worker. */
@@ -60,6 +70,14 @@ export function repository(db) {
         delete: (id) => { db.exec({sql: `DELETE FROM ${table} WHERE id = ?`, bind: [id]}) },
     })
 
+    const getTx = (id) => txToApp(db.selectObject('SELECT * FROM transactions WHERE id = ?', [id]))
+    const updateTx = (id, data) => update('transactions', id, txToDB(data))
+    const deleteTx = (id) => { db.exec({sql: 'DELETE FROM transactions WHERE id = ?', bind: [id]}) }
+    const skip = (id, date) => {
+        const {skippedDates} = getTx(id)
+        if (!skippedDates.includes(date)) update('transactions', id, {skipped_dates: JSON.stringify([...skippedDates, date].sort())})
+    }
+
     return {
         banks: byName('banks'),
         categories: byName('categories'),
@@ -68,8 +86,38 @@ export function repository(db) {
         transactions: {
             getAll: () => db.selectObjects('SELECT * FROM transactions ORDER BY date DESC, id DESC').map(txToApp),
             add: (data) => { insert('transactions', txToDB(data)) },
-            update: (id, data) => update('transactions', id, txToDB(data)),
-            delete: (id) => { db.exec({sql: 'DELETE FROM transactions WHERE id = ?', bind: [id]}) },
+            update: updateTx,
+            delete: deleteTx,
+
+            /** Leaves one occurrence out of a recurring series. */
+            skipOccurrence: skip,
+
+            /** Leaves one occurrence out of a series and records `data` in its place. */
+            replaceOccurrence(id, date, data) {
+                db.transaction(() => {
+                    skip(id, date)
+                    insert('transactions', txToDB(data))
+                })
+            },
+
+            /** Stops a series before `date`; a series left with no occurrences is deleted. */
+            endBefore(id, date) {
+                if (date <= getTx(id).date) deleteTx(id)
+                else update('transactions', id, {end_date: dayBefore(date)})
+            },
+
+            /**
+             * Applies `data` to a series from `data.date` on: the old series ends the
+             * day before and a new one starts, keeping the dates skipped from then on.
+             */
+            splitAt(id, data) {
+                const old = getTx(id)
+                if (data.date <= old.date) return updateTx(id, data)
+                db.transaction(() => {
+                    update('transactions', id, {end_date: dayBefore(data.date)})
+                    insert('transactions', txToDB({...data, skippedDates: old.skippedDates.filter((d) => d >= data.date)}))
+                })
+            },
         },
 
         /**

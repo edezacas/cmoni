@@ -149,18 +149,68 @@
     <!-- Modal añadir / editar -->
     <AppModal
       v-if="showModal"
-      :title="editingTx ? 'Editar movimiento' : 'Nuevo movimiento'"
+      :title="editing ? 'Editar movimiento' : 'Nuevo movimiento'"
       @close="closeModal"
     >
       <TransactionForm
-        :tx="editingTx"
+        :tx="editing?.formTx ?? null"
         :banks="banks"
         :categories="categories"
         :concepts="concepts"
-        :show-split-buttons="!!(editingTx && editingTx.periodicity !== 'unico')"
         @submit="saveTx"
         @cancel="closeModal"
       />
+    </AppModal>
+
+    <!-- Qué ocurrencias de un recurrente cambiar o eliminar -->
+    <AppModal
+      v-if="choosing"
+      :title="choosing.action === 'edit' ? 'Editar movimiento recurrente' : 'Eliminar movimiento recurrente'"
+      @close="choosing = null"
+    >
+      <p class="text-sm text-slate-600 mb-4">
+        «{{ txName(choosing.tx) }}» se repite {{ seriesLabel(choosing.tx) }}.
+        ¿Qué quieres {{ choosing.action === 'edit' ? 'cambiar' : 'eliminar' }}?
+      </p>
+      <div class="flex flex-col gap-2">
+        <button class="btn btn-secondary" @click="chooseScope('one')">
+          Solo la del {{ fmt.date(choosing.date) }}
+        </button>
+        <button
+          v-if="!choosing.tx.repeatsAnnually"
+          class="btn btn-secondary"
+          @click="chooseScope('future')"
+        >
+          La del {{ fmt.date(choosing.date) }} y las siguientes
+        </button>
+        <button
+          class="btn"
+          :class="choosing.action === 'edit' ? 'btn-secondary' : 'btn-danger'"
+          @click="chooseScope('all')"
+        >
+          Toda la serie ({{ seriesRange(choosing.tx) }})
+        </button>
+      </div>
+      <div class="flex justify-end pt-4 mt-4 border-t border-slate-200">
+        <button class="btn btn-secondary" @click="choosing = null">Cancelar</button>
+      </div>
+    </AppModal>
+
+    <!-- Confirmar la eliminación de un movimiento único o de una serie entera -->
+    <AppModal v-if="confirmingDelete" title="Eliminar movimiento" @close="confirmingDelete = null">
+      <p class="text-sm text-slate-600">
+        <template v-if="confirmingDelete.periodicity === 'unico'">
+          Se eliminará «{{ txName(confirmingDelete) }}» del {{ fmt.date(confirmingDelete.date) }}.
+        </template>
+        <template v-else>
+          Se eliminará toda la serie «{{ txName(confirmingDelete) }}» ({{ seriesRange(confirmingDelete) }}).
+        </template>
+        No se puede deshacer.
+      </p>
+      <div class="flex justify-end gap-2 pt-4 mt-4 border-t border-slate-200">
+        <button class="btn btn-secondary" @click="confirmingDelete = null">Cancelar</button>
+        <button class="btn btn-danger" @click="deleteSeries(confirmingDelete)">Eliminar</button>
+      </div>
     </AppModal>
   </div>
 </template>
@@ -184,7 +234,10 @@ const banks        = ref([])
 const categories   = ref([])
 const concepts     = ref([])
 const showModal    = ref(false)
-const editingTx    = ref(null)
+// { scope: 'one' | 'future' | 'all', id, date, formTx } while editing; null for a new one
+const editing          = ref(null)
+const choosing         = ref(null) // { action: 'edit' | 'delete', tx, date }
+const confirmingDelete = ref(null)
 
 const sortField = ref('date')
 const sortDir   = ref(-1)
@@ -245,52 +298,92 @@ async function loadData() {
 
 onMounted(loadData)
 
-function openNew()    { editingTx.value = null; showModal.value = true }
-function openEdit(tx) {
-  // Always edit the original record, even when tx is a virtual occurrence
-  const original = transactions.value.find((t) => t.id === tx.id) ?? tx
-  editingTx.value = { ...original }
+const EVERY = {
+  diario:  ['cada día',    'días'],
+  semanal: ['cada semana', 'semanas'],
+  mensual: ['cada mes',    'meses'],
+  anual:   ['cada año',    'años'],
+}
+
+const txName = (tx) =>
+  conceptsMap.value[tx.conceptId] ?? tx.concept ?? catsMap.value[tx.categoryId]?.name ?? TYPES[tx.type]?.label
+
+function seriesLabel(tx) {
+  const [one, many] = EVERY[tx.periodicity] ?? ['', '']
+  return tx.periodicityMultiplier > 1 ? `cada ${tx.periodicityMultiplier} ${many}` : one
+}
+
+function seriesRange(tx) {
+  if (!tx.endDate) return `desde el ${fmt.date(tx.date)}, sin fecha de fin`
+  const range = `del ${fmt.date(tx.date)} al ${fmt.date(tx.endDate)}`
+  return tx.repeatsAnnually ? `${range}, todos los años` : range
+}
+
+// The occurrences in the list are virtual copies; changes go to the record they came from.
+const originalOf = (occ) => transactions.value.find((t) => t.id === occ.id) ?? occ
+// Without a year filter the list shows the records themselves, not dated occurrences.
+const isOccurrence = (tx) => tx.periodicity !== 'unico' && filters.year !== 0
+
+function openNew() { editing.value = null; showModal.value = true }
+
+function openEdit(occ) {
+  const tx = originalOf(occ)
+  if (isOccurrence(tx)) choosing.value = { action: 'edit', tx, date: occ.date }
+  else startEdit('all', tx, occ.date)
+}
+
+function deleteTx(occ) {
+  const tx = originalOf(occ)
+  if (isOccurrence(tx)) choosing.value = { action: 'delete', tx, date: occ.date }
+  else confirmingDelete.value = tx
+}
+
+function chooseScope(scope) {
+  const { action, tx, date } = choosing.value
+  choosing.value = null
+  if (action === 'edit') startEdit(scope, tx, date)
+  else if (scope === 'one') run(() => db.transactions.skipOccurrence(tx.id, date), 'Ocurrencia eliminada')
+  else if (scope === 'future') run(() => db.transactions.endBefore(tx.id, date), 'Serie terminada')
+  else deleteSeries(tx)
+}
+
+function startEdit(scope, tx, date) {
+  const formTx = scope === 'one'
+    ? { ...tx, periodicity: 'unico', periodicityMultiplier: 1, date, endDate: null, repeatsAnnually: false }
+    : scope === 'future' ? { ...tx, date } : { ...tx }
+  editing.value = { scope, id: tx.id, date, formTx }
   showModal.value = true
 }
-function closeModal() { showModal.value = false; editingTx.value = null }
 
-function dayBefore(isoDate) {
-  const d = new Date(isoDate + 'T00:00:00')
-  d.setDate(d.getDate() - 1)
-  return d.toISOString().slice(0, 10)
+function closeModal() { showModal.value = false; editing.value = null }
+
+async function saveTx(data) {
+  const e = editing.value
+  const done = await run(() => {
+    if (!e)                 return db.transactions.add(data)
+    if (e.scope === 'one')    return db.transactions.replaceOccurrence(e.id, e.date, data)
+    if (e.scope === 'future') return db.transactions.splitAt(e.id, data)
+    return db.transactions.update(e.id, data)
+  }, e ? 'Movimiento actualizado' : 'Movimiento añadido')
+  if (done) closeModal()
 }
 
-async function saveTx({ data, scope, startDate }) {
-  if (editingTx.value) {
-    if (scope === 'future' && startDate) {
-      // Split: close the original at the day before the new start
-      await db.transactions.update(editingTx.value.id, {
-        ...editingTx.value,
-        endDate: dayBefore(startDate),
-      })
-      // Create new record from the chosen start date onward
-      await db.transactions.add({
-        ...data,
-        date:    startDate,
-        endDate: editingTx.value.endDate ?? null,
-      })
-    } else {
-      await db.transactions.update(editingTx.value.id, data)
-    }
-    toast.success('Movimiento actualizado')
-  } else {
-    await db.transactions.add(data)
-    toast.success('Movimiento añadido')
+function deleteSeries(tx) {
+  confirmingDelete.value = null
+  run(() => db.transactions.delete(tx.id), tx.periodicity === 'unico' ? 'Movimiento eliminado' : 'Serie eliminada')
+}
+
+/** Runs a write, reloads and reports it; returns whether it worked. */
+async function run(write, message) {
+  try {
+    await write()
+  } catch (err) {
+    toast.error('No se pudo guardar: ' + err.message)
+    return false
   }
-  closeModal()
+  toast.success(message)
   await loadData()
-}
-
-async function deleteTx(tx) {
-  if (!confirm('¿Eliminar este movimiento?')) return
-  await db.transactions.delete(tx.id)
-  transactions.value = transactions.value.filter((t) => t.id !== tx.id)
-  toast.success('Movimiento eliminado')
+  return true
 }
 
 function toggleSort(field) {

@@ -127,4 +127,22 @@ describe('expandTransactions', () => {
             expect(dates([tx], 2025, 0)).toEqual(['2025-02-28', '2025-03-29', '2025-04-29', '2025-05-29', '2025-06-29'])
         })
     })
+
+    describe('skipped dates', () => {
+        it('leaves out the occurrences on a skipped date', () => {
+            const tx = {...base, periodicity: 'mensual', date: '2026-01-15', endDate: '2026-04-15', skippedDates: ['2026-02-15']}
+            expect(dates([tx], 2026, 0)).toEqual(['2026-01-15', '2026-03-15', '2026-04-15'])
+        })
+
+        it('skips only that year of a range that repeats annually', () => {
+            const tx = {...base, periodicity: 'mensual', date: '2026-01-15', endDate: '2026-02-15', repeatsAnnually: true, skippedDates: ['2026-02-15']}
+            expect(dates([tx], 2026, 0)).toEqual(['2026-01-15'])
+            expect(dates([tx], 2027, 0)).toEqual(['2027-01-15', '2027-02-15'])
+        })
+
+        it('skips weekly and daily occurrences too', () => {
+            const tx = {...base, periodicity: 'semanal', date: '2026-03-02', endDate: '2026-03-23', skippedDates: ['2026-03-09']}
+            expect(dates([tx], 2026, 3)).toEqual(['2026-03-02', '2026-03-16', '2026-03-23'])
+        })
+    })
 })

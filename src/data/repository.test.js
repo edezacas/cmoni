@@ -65,6 +65,109 @@ describe('transactions', () => {
     })
 })
 
+describe('one occurrence of a recurring transaction', () => {
+    const series = {...tx, periodicityMultiplier: 1, repeatsAnnually: false, date: '2026-01-15', endDate: '2026-06-15'}
+    const saved = () => repo.transactions.getAll()
+    const oneOff = {type: 'gasto', amount: 700, periodicity: 'unico', date: '2026-03-15', notes: 'subida'}
+
+    it('starts with no skipped dates', () => {
+        repo.transactions.add(series)
+        expect(saved()[0].skippedDates).toEqual([])
+    })
+
+    it('skips one date of the series', () => {
+        repo.transactions.add(series)
+        repo.transactions.skipOccurrence(saved()[0].id, '2026-03-15')
+        repo.transactions.skipOccurrence(saved()[0].id, '2026-05-15')
+        expect(saved()[0].skippedDates).toEqual(['2026-03-15', '2026-05-15'])
+    })
+
+    it('leaves the rest of the series as it was when skipping a date or ending it', () => {
+        const bank = repo.banks.getAll()[0]
+        const category = repo.categories.getAll()[0]
+        repo.transactions.add({...series, bankId: bank.id, categoryId: category.id, periodicityMultiplier: 2, repeatsAnnually: true})
+        const [before] = saved()
+        repo.transactions.skipOccurrence(before.id, '2026-03-15')
+        repo.transactions.endBefore(before.id, '2026-05-01')
+        expect(saved()).toEqual([{...before, skippedDates: ['2026-03-15'], endDate: '2026-04-30'}])
+    })
+
+    it('keeps the skipped dates when the series is updated without them', () => {
+        repo.transactions.add(series)
+        const {id} = saved()[0]
+        repo.transactions.skipOccurrence(id, '2026-03-15')
+        const {skippedDates, ...withoutSkips} = saved()[0]
+        repo.transactions.update(id, {...withoutSkips, amount: 700})
+        expect(saved()[0]).toMatchObject({amount: 700, skippedDates: ['2026-03-15']})
+    })
+
+    it('replaces one occurrence with a one-off transaction', () => {
+        repo.transactions.add(series)
+        const {id} = saved()[0]
+        repo.transactions.replaceOccurrence(id, '2026-03-15', oneOff)
+        expect(saved()).toHaveLength(2)
+        expect(saved().find((t) => t.id === id)).toMatchObject({skippedDates: ['2026-03-15'], amount: 650.5})
+        expect(saved().find((t) => t.id !== id)).toMatchObject({periodicity: 'unico', date: '2026-03-15', amount: 700, notes: 'subida'})
+    })
+
+    it('changes nothing when the replacement cannot be saved', () => {
+        repo.transactions.add(series)
+        const before = saved()
+        expect(() => repo.transactions.replaceOccurrence(before[0].id, '2026-03-15', {...oneOff, type: 'regalo'})).toThrow()
+        expect(saved()).toEqual(before)
+    })
+
+    it('ends the series the day before an occurrence', () => {
+        repo.transactions.add(series)
+        repo.transactions.endBefore(saved()[0].id, '2026-03-01')
+        expect(saved()[0].endDate).toBe('2026-02-28')
+    })
+
+    it('deletes the series when it ends before its first occurrence', () => {
+        repo.transactions.add(series)
+        repo.transactions.endBefore(saved()[0].id, '2026-01-15')
+        expect(saved()).toEqual([])
+    })
+
+    it('splits the series: the old one ends, a new one starts on the new date', () => {
+        repo.transactions.add(series)
+        const {id} = saved()[0]
+        repo.transactions.skipOccurrence(id, '2026-02-15')
+        repo.transactions.skipOccurrence(id, '2026-05-15')
+        repo.transactions.splitAt(id, {...series, amount: 700, date: '2026-04-15'})
+        const old = saved().find((t) => t.id === id)
+        const next = saved().find((t) => t.id !== id)
+        expect(old).toMatchObject({date: '2026-01-15', endDate: '2026-04-14', amount: 650.5})
+        expect(next).toMatchObject({date: '2026-04-15', endDate: '2026-06-15', amount: 700, skippedDates: ['2026-05-15']})
+    })
+
+    it('updates the whole series when the split date is not after its start', () => {
+        repo.transactions.add(series)
+        const {id} = saved()[0]
+        repo.transactions.splitAt(id, {...series, amount: 700, date: '2026-01-15'})
+        expect(saved()).toEqual([expect.objectContaining({id, amount: 700, date: '2026-01-15'})])
+    })
+
+    it('changes nothing when the new part of a split cannot be saved', () => {
+        repo.transactions.add(series)
+        const before = saved()
+        expect(() => repo.transactions.splitAt(before[0].id, {...series, type: 'regalo', date: '2026-04-15'})).toThrow()
+        expect(saved()).toEqual(before)
+    })
+})
+
+describe('a database from schema version 1', () => {
+    it('is brought up to date and keeps its transactions, with no skipped dates', () => {
+        const db = openAppDatabase(memoryDatabase())
+        repository(db).transactions.add(tx)
+        db.exec('ALTER TABLE transactions DROP COLUMN skipped_dates')
+        db.exec('PRAGMA user_version = 1')
+        const [saved] = repository(openAppDatabase(db)).transactions.getAll()
+        expect(saved).toMatchObject({...tx, skippedDates: []})
+        expect(Number(db.selectValue('PRAGMA user_version'))).toBe(2)
+    })
+})
+
 describe('banks, categories and concepts', () => {
     it('gives a bank the default colour', () => {
         repo.banks.add({name: 'Abanca'})

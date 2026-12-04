@@ -132,5 +132,5 @@ export function expandTransactions(transactions, year, month) {
         }
     }
 
-    return occurrences
+    return occurrences.filter((occ) => !occ.skippedDates?.includes(occ.date))
 }

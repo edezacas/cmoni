@@ -104,45 +104,7 @@
       <textarea v-model="form.notes" class="input" rows="2" placeholder="Cualquier anotación adicional…"></textarea>
     </div>
 
-    <!-- Split buttons: shown when editing a recurring transaction -->
-    <div v-if="showSplitButtons" class="flex flex-col gap-3 pt-2 border-t border-slate-200 mt-1">
-      <div v-if="pendingFuture" class="flex flex-col gap-1.5">
-        <label class="text-sm font-semibold text-slate-800">¿Desde cuándo aplica el cambio?</label>
-        <input v-model="futureStartDate" type="date" class="input" required>
-      </div>
-      <div class="flex flex-wrap justify-end gap-2">
-        <button type="button" class="btn btn-secondary" @click="$emit('cancel')">Cancelar</button>
-        <button
-          v-if="!pendingFuture"
-          type="button"
-          class="btn btn-secondary"
-          :disabled="!canSubmit"
-          @click="pendingFuture = true"
-        >Solo futuras…</button>
-        <button
-          v-if="pendingFuture"
-          type="button"
-          class="btn btn-secondary"
-          @click="pendingFuture = false"
-        >← Atrás</button>
-        <button
-          v-if="pendingFuture"
-          type="button"
-          class="btn btn-primary"
-          :disabled="!canSubmit || !futureStartDate"
-          @click="submitFuture"
-        >Confirmar</button>
-        <button
-          v-if="!pendingFuture"
-          type="submit"
-          class="btn btn-primary"
-          :disabled="!canSubmit"
-        >Guardar todas</button>
-      </div>
-    </div>
-
-    <!-- Default single button: new transaction or editing a one-off -->
-    <div v-else class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-200 mt-1">
+    <div class="flex flex-wrap justify-end gap-2 pt-2 border-t border-slate-200 mt-1">
       <button type="button" class="btn btn-secondary" @click="$emit('cancel')">Cancelar</button>
       <button type="submit" class="btn btn-primary" :disabled="!canSubmit">
         {{ tx ? 'Guardar cambios' : 'Añadir movimiento' }}
@@ -153,28 +115,24 @@
 </template>
 
 <script setup>
-import { reactive, ref, computed, watch, watchEffect } from 'vue'
+import { reactive, computed, watch, watchEffect } from 'vue'
 import { TYPES, PERIODICITIES } from '../constants.js'
 import { todayISO } from '../utils.js'
 
 const props = defineProps({
-  tx:               { type: Object,  default: null },
-  banks:            { type: Array,   default: () => [] },
-  categories:       { type: Array,   default: () => [] },
-  concepts:         { type: Array,   default: () => [] },
-  showSplitButtons: { type: Boolean, default: false },
+  tx:         { type: Object, default: null },
+  banks:      { type: Array,  default: () => [] },
+  categories: { type: Array,  default: () => [] },
+  concepts:   { type: Array,  default: () => [] },
 })
 const emit = defineEmits(['submit', 'cancel'])
-
-const pendingFuture   = ref(false)
-const futureStartDate = ref(todayISO())
 
 const form = reactive({
   type:                  props.tx?.type                  ?? 'gasto',
   categoryId:            props.tx?.categoryId            ?? '',
   conceptId:             props.tx?.conceptId             ?? '',
   amount:                props.tx?.amount                ?? '',
-  periodicity:           props.tx?.periodicity           ?? 'mensual',
+  periodicity:           props.tx?.periodicity           ?? 'unico',
   periodicityMultiplier: props.tx?.periodicityMultiplier ?? 1,
   date:                  props.tx?.date                  ?? todayISO(),
   endDate:               props.tx?.endDate               ?? '',
@@ -235,10 +193,6 @@ function buildData() {
 }
 
 function handleSubmit() {
-  emit('submit', { data: buildData(), scope: 'all' })
-}
-
-function submitFuture() {
-  emit('submit', { data: buildData(), scope: 'future', startDate: futureStartDate.value })
+  emit('submit', buildData())
 }
 </script>

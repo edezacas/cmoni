@@ -5,4 +5,8 @@ export const fmt = {
     d ? new Intl.DateTimeFormat('es-ES').format(new Date(d)) : '—',
 }
 
-export const todayISO = () => new Date().toISOString().split('T')[0]
+/** Today's date in the device's time zone, as 'YYYY-MM-DD'. */
+export const todayISO = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}

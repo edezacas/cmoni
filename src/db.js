@@ -56,7 +56,13 @@ const table = (name) => ({
 })
 
 export const db = {
-    transactions: table('transactions'),
+    transactions: {
+        ...table('transactions'),
+        skipOccurrence:    write('transactions.skipOccurrence'),
+        replaceOccurrence: write('transactions.replaceOccurrence'),
+        endBefore:         write('transactions.endBefore'),
+        splitAt:           write('transactions.splitAt'),
+    },
     banks:        table('banks'),
     categories:   table('categories'),
     concepts:     table('concepts'),

@@ -1,4 +1,4 @@
-export const schemaVersion = 1
+export const schemaVersion = 2
 
 const types = "('ingreso','gasto','ahorro','inversion')"
 
@@ -13,7 +13,9 @@ export function openAppDatabase(db) {
     const version = Number(db.selectValue('PRAGMA user_version'))
     if (version >= schemaVersion) return db
     db.transaction(() => {
-        if (version === 0) create(db)
+        if (version < 1) create(db)
+        // The dates a recurring series leaves out, as a JSON array of 'YYYY-MM-DD'.
+        if (version < 2) db.exec("ALTER TABLE transactions ADD COLUMN skipped_dates TEXT NOT NULL DEFAULT '[]'")
         db.exec(`PRAGMA user_version = ${schemaVersion}`)
     })
     return db
