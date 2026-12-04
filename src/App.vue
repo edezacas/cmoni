@@ -2,13 +2,24 @@
   <div class="flex min-h-screen bg-slate-100">
 
     <!-- ── Pantalla de carga inicial ──────────────────────────────────────── -->
-    <div v-if="loading" class="min-h-screen flex flex-col items-center justify-center gap-3 text-slate-500">
+    <div v-if="status === 'loading'" class="min-h-screen flex-1 flex flex-col items-center justify-center gap-3 text-slate-500">
       <span class="text-5xl leading-none">💰</span>
       <p>Cargando cMoni…</p>
     </div>
 
-    <!-- ── Layout principal (solo si hay sesión) ──────────────────────────── -->
-    <template v-else-if="isAuthenticated">
+    <!-- ── La base de datos no se puede abrir ─────────────────────────────── -->
+    <div v-else-if="status === 'error'" class="min-h-screen flex-1 flex flex-col items-center justify-center gap-3 p-6 text-center">
+      <span class="text-5xl leading-none">💰</span>
+      <h1 class="text-lg font-bold">cMoni no puede abrir sus datos</h1>
+      <p class="text-slate-500 max-w-md">
+        Lo más probable es que cMoni ya esté abierta en otra pestaña o ventana de este navegador: solo puede
+        estar abierta en una a la vez. Cierra la otra y vuelve a cargar esta.
+      </p>
+      <p class="text-xs text-slate-400 max-w-md">{{ openError }}</p>
+      <button class="btn btn-primary" @click="reload">Volver a cargar</button>
+    </div>
+
+    <template v-else>
 
       <!-- Sidebar -->
       <nav
@@ -22,7 +33,7 @@
         </div>
 
         <ul class="list-none py-3 flex-1 overflow-y-auto">
-          <li v-for="link in navLinks" :key="link.to">
+          <li v-for="link in NAV_LINKS" :key="link.to">
             <RouterLink
               :to="link.to"
               class="flex items-center gap-3 px-[1.1rem] py-[0.7rem] my-[0.1rem] mx-[0.6rem]
@@ -37,19 +48,10 @@
           </li>
         </ul>
 
-        <div class="border-t border-slate-200 pt-3 pb-4 flex flex-col gap-2 shrink-0">
-          <p class="text-xs text-slate-500 overflow-hidden text-ellipsis whitespace-nowrap px-4 pb-1">
-            {{ user?.email }}
-          </p>
-          <RoleSwitcher />
-          <div class="px-4 flex flex-col gap-2">
-          <button class="btn btn-sm btn-secondary" @click="handleExport">📤 Exportar</button>
-          <label class="btn btn-sm btn-secondary cursor-pointer">
-            📥 Importar
-            <input type="file" accept=".json" class="hidden" @change="handleImport">
-          </label>
-          <button class="btn btn-sm btn-danger" @click="handleSignOut">Cerrar sesión</button>
-          </div>
+        <div class="border-t border-slate-200 pt-3 pb-4 px-4 flex flex-col gap-2 shrink-0">
+          <button v-if="needRefresh" class="btn btn-sm btn-primary" @click="updateServiceWorker()">
+            Hay una versión nueva · Actualizar
+          </button>
           <p class="text-[0.7rem] text-slate-400 text-center">v{{ appVersion }}</p>
         </div>
       </nav>
@@ -70,20 +72,21 @@
           @click="sidebarOpen = !sidebarOpen"
         >☰</button>
         <h1 class="text-base font-bold text-indigo-500">cMoni</h1>
+        <button v-if="needRefresh" class="btn btn-sm btn-primary ml-auto" @click="updateServiceWorker()">Actualizar</button>
       </header>
 
       <!-- Contenido principal -->
       <main class="ml-0 md:ml-60 flex-1 p-4 md:p-8 pt-[76px] md:pt-8 pb-12 max-w-[1280px] w-full">
+        <RouterLink
+          v-if="BACKUP_WARNINGS[state.warning] && route.path !== '/copia'"
+          to="/copia"
+          class="block rounded-md border border-amber-300 bg-amber-50 text-amber-900 text-sm px-4 py-2.5 mb-5 no-underline"
+        >
+          ⚠️ {{ BACKUP_WARNINGS[state.warning] }}
+        </RouterLink>
         <RouterView />
       </main>
 
-    </template>
-
-    <!-- ── Vista pública (/auth) ──────────────────────────────────────────── -->
-    <template v-else>
-      <main class="flex-1">
-        <RouterView />
-      </main>
     </template>
 
     <AppToast />
@@ -91,84 +94,70 @@
 </template>
 
 <script setup>
-import { ref, watch, computed }               from 'vue'
-import { RouterLink, RouterView, useRouter }  from 'vue-router'
-import AppToast                               from './components/AppToast.vue'
-import RoleSwitcher                           from './components/RoleSwitcher.vue'
-import { useAuth }                            from './composables/useAuth.js'
-import { useToast }                           from './composables/useToast.js'
-import { seedInitialData, exportData as dbExport, importData as dbImport } from './db.js'
+import { ref, onMounted }                    from 'vue'
+import { RouterLink, RouterView, useRoute }  from 'vue-router'
+import { useRegisterSW }                     from 'virtual:pwa-register/vue'
+import AppToast                              from './components/AppToast.vue'
+import { useBackup }                         from './composables/useBackup.js'
+import { useToast }                          from './composables/useToast.js'
+import { ready }                             from './db.js'
 
-const router = useRouter()
-const toast  = useToast()
-const { user, loading, isAuthenticated, isSuperAdmin, activeRole, signOut } = useAuth()
+const props = defineProps({
+  // The code Dropbox sent the user back with, when the page opens at the end of a sign-in.
+  dropboxCode: { type: String, default: null },
+})
 
+const route = useRoute()
+const toast = useToast()
+const { backup, state } = useBackup()
+// A new version waits for the user: reloading by itself could lose a form being filled in.
+const { needRefresh, updateServiceWorker } = useRegisterSW()
+
+const status      = ref('loading')
+const openError   = ref('')
 const sidebarOpen = ref(false)
 const appVersion  = __APP_VERSION__
 
-const USER_LINKS = [
+const NAV_LINKS = [
   { to: '/',            icon: '📊', label: 'Resumen'     },
   { to: '/movimientos', icon: '📋', label: 'Movimientos' },
   { to: '/bancos',      icon: '🏦', label: 'Bancos'      },
   { to: '/categorias',  icon: '🏷️', label: 'Categorías' },
+  { to: '/copia',       icon: '💾', label: 'Copia de seguridad' },
 ]
 
-const ADMIN_LINKS = [
-  { to: '/admin', icon: '⚙️', label: 'Admin' },
-]
-
-const navLinks = computed(() =>
-  isSuperAdmin.value ? ADMIN_LINKS : USER_LINKS
-)
-
-// Keep the current route consistent with the active role
-watch(activeRole, (role) => {
-  const path = router.currentRoute.value.path
-  if (role === 'superadmin' && path !== '/admin') {
-    router.push('/admin')
-  } else if (role !== 'superadmin' && path === '/admin') {
-    router.push('/')
-  }
-})
-
-// Seed initial data the first time the user logs in
-watch(user, async (newUser) => {
-  if (newUser) await seedInitialData().catch(() => {})
-}, { immediate: true })
+const BACKUP_WARNINGS = {
+  notConnected: 'Los datos están solo en este dispositivo. Activa la copia en Dropbox.',
+  reconnect:    'Dropbox ya no acepta la conexión. Vuelve a conectar para seguir copiando.',
+  conflict:     'La copia de Dropbox la ha cambiado otro dispositivo. Elige con qué datos seguir.',
+  failing:      'Hay cambios que llevan días sin copiarse a Dropbox.',
+}
 
 function closeSidebar() { sidebarOpen.value = false }
+function reload()       { location.reload() }
 
-async function handleSignOut() {
-  await signOut()
-  router.push('/auth')
-}
-
-async function handleExport() {
-  const data = await dbExport()
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-  const url  = URL.createObjectURL(blob)
-  const a    = Object.assign(document.createElement('a'), {
-    href: url,
-    download: `cmoni-backup-${new Date().toISOString().split('T')[0]}.json`,
-  })
-  document.body.appendChild(a); a.click(); a.remove()
-  URL.revokeObjectURL(url)
-  toast.success('Backup exportado correctamente')
-}
-
-async function handleImport(e) {
-  const file = e.target.files[0]
-  if (!file) return
+onMounted(async () => {
   try {
-    const json = JSON.parse(await file.text())
-    if (!confirm('⚠️ Esto reemplazará TODOS los datos actuales. ¿Continuar?')) return
-    await dbImport(json)
-    toast.success('Datos importados correctamente')
-    router.go(0)
+    await ready
   } catch (err) {
-    toast.error('Error al importar: ' + err.message)
-  } finally {
-    e.target.value = ''
+    openError.value = err.message
+    status.value    = 'error'
+    return
   }
-}
+  status.value = 'ready'
+  // Ask the browser not to evict the data when it runs short of space.
+  navigator.storage?.persist?.()
+
+  if (props.dropboxCode) {
+    try {
+      if (await backup.completeConnect(props.dropboxCode)) toast.success('Dropbox conectado')
+    } catch (err) {
+      toast.error('No se pudo conectar con Dropbox: ' + err.message)
+    }
+  }
+  backup.backUpIfNeeded()
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') backup.backUpIfNeeded()
+  })
+})
 </script>

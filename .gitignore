@@ -3,5 +3,9 @@ docs/*
 !docs/decisions/
 node_modules
 dist
-scripts
+dev-dist
+scripts/*
+!scripts/deploy.sh
 .env
+.env.local
+.wrangler

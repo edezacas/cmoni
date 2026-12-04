@@ -1,0 +1,19 @@
+// Cloudflare Worker that serves the app as static files.
+// The address, https://app.cmoni.workers.dev, must not change: each browser
+// keeps the app's data in website storage tied to it, and Dropbox sends the
+// user back to it after a sign-in.
+{
+  "name": "app",
+  // The cMoni Cloudflare account. Another account of the same user has a worker
+  // with this same name; without the id a deploy could replace that one.
+  "account_id": "5d2dc59498733b7c5050751ac0ca7975",
+  "compatibility_date": "2026-12-04",
+  "assets": {
+    "directory": "./dist",
+    // Dropbox returns to /dropbox, which is not a file.
+    "not_found_handling": "single-page-application"
+  },
+  "workers_dev": true,
+  // A preview URL is another address, with its own (empty) website storage.
+  "preview_urls": false
+}

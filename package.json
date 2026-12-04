@@ -1,16 +1,17 @@
 {
   "name": "cmoni",
   "version": "1.1.5",
-  "description": "cMoni — SPA de finanzas personales con Vite + Dexie.js + Chart.js",
+  "description": "cMoni — PWA de finanzas personales, sin servidor: Vue + SQLite en el navegador + Chart.js",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "deploy": "scripts/deploy.sh"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.99.1",
+    "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "@tailwindcss/vite": "^4.2.1",
     "chart.js": "^4.4.0",
     "tailwindcss": "^4.2.1",
@@ -20,7 +21,9 @@
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.5",
     "vite": "^6.4.1",
-    "vitest": "^5.1.0"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.0",
+    "workbox-window": "^7.4.1"
   },
   "packageManager": "pnpm@11.25.0"
 }

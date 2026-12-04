@@ -1,6 +1,6 @@
 # cMoni
 
-Personal finance SPA for tracking income, expenses, savings and investments, visualizing the monthly balance with charts, and managing your own banks and categories. Data lives in the cloud (Supabase/PostgreSQL) and each user can only access their own.
+Personal finance PWA for tracking income, expenses, savings and investments, visualizing the monthly balance with charts, and managing your own banks and categories. It has no server: the data lives in the browser of each device and is backed up to the user's own Dropbox.
 
 ## Stack
 
@@ -9,50 +9,34 @@ Personal finance SPA for tracking income, expenses, savings and investments, vis
 | Framework | Vue 3 (Composition API, `<script setup>`) |
 | Bundler | Vite 6 |
 | Styling | Tailwind CSS 4 |
-| Database | Supabase (PostgreSQL) |
-| Authentication | Supabase Auth (email/password) |
+| Database | SQLite in WebAssembly, stored in the browser (OPFS) |
+| Backup | Dropbox (the user's own account), or a file |
+| Offline and install | `vite-plugin-pwa` |
 | Charts | Chart.js 4 |
 | Routing | Vue Router 5 (hash mode) |
+| Hosting | Cloudflare Workers (static files) |
 
 ## Prerequisites
 
 - Node.js and [pnpm](https://pnpm.io) (version pinned in `package.json` → `packageManager`)
-- A [Supabase](https://supabase.com) project (free tier is enough)
+- For the Dropbox backup: a Dropbox app (Scoped access, App folder, permissions `files.content.write` and `files.content.read`) with the redirect URI `https://app.cmoni.workers.dev/dropbox` (and `http://localhost:5173/dropbox` to try it locally)
 
 ## Getting started
 
-1. Install dependencies:
-
-   ```bash
-   pnpm install
-   ```
-
-2. Copy `.env.example` to `.env` and fill in the values from your Supabase project (Project Settings > API):
-
-   ```bash
-   cp .env.example .env
-   ```
-
-   ```
-   VITE_SUPABASE_URL=https://xxxxxxxxxxxxxxxxxxxx.supabase.co
-   VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
-   ```
-
-3. Apply the schema and migrations under `supabase/` to your Supabase project (SQL Editor or CLI), in order: `schema.sql` followed by each file in `supabase/migrations/`.
-
-4. Start the dev server:
-
-   ```bash
-   pnpm dev
-   ```
+```bash
+pnpm install
+cp .env.example .env   # then set VITE_DROPBOX_APP_KEY; optional, only the Dropbox backup needs it
+pnpm dev
+```
 
 ## Commands
 
 ```bash
 pnpm dev         # Development server (localhost:5173)
 pnpm build       # Production build → dist/
-pnpm preview     # Preview the dist/ build locally
+pnpm preview     # Preview the dist/ build locally (the service worker only exists in the build)
 pnpm test        # Run the Vitest suite once
+pnpm run deploy  # Test, build and publish to Cloudflare
 ```
 
 ## File structure
@@ -60,61 +44,42 @@ pnpm test        # Run the Vitest suite once
 ```
 src/
 ├── main.js                  # Entry point
-├── App.vue                  # Layout: sidebar, router-view, toasts, visual auth guard
-├── router.js                # Routes + beforeEach guard (redirects to /auth without a session)
-├── supabase.js              # Supabase client (reads VITE_SUPABASE_URL / ANON_KEY)
-├── db.js                    # Service layer: abstracts Supabase, maps camelCase↔snake_case
+├── App.vue                  # Layout: sidebar, router-view, toasts, backup warning, update notice
+├── router.js                # Routes
+├── db.js                    # What the views use: talks to the database worker
 ├── constants.js             # TYPES, PERIODICITIES, MONTHS
 ├── utils.js                 # fmt.currency, fmt.date, todayISO
 ├── recurrence.js            # Recurring transactions logic
+├── data/
+│   ├── database.js          # Schema and migrations
+│   ├── repository.js        # Reads and writes, camelCase↔snake_case
+│   ├── backup.js            # Snapshot and restore of the database file
+│   ├── dropbox.js           # Dropbox HTTP API (sign-in with PKCE, upload, download, list)
+│   ├── backupService.js     # When to back up, conflicts between devices, warnings
+│   └── dbWorker.js          # The worker that owns the database
 ├── composables/
-│   ├── useAuth.js           # Reactive session singleton (user, loading, signIn/Out/Up)
+│   ├── useBackup.js         # Reactive state of the backup service
 │   └── useToast.js          # Reactive toast notifications singleton
-├── components/
-│   ├── AppModal.vue         # Generic modal with Teleport + CSS animation
-│   ├── AppToast.vue         # Toast list with TransitionGroup
-│   ├── TransactionForm.vue  # Reusable transaction form
-│   └── RoleSwitcher.vue     # Role switcher (superadmin)
-└── views/
-    ├── AuthView.vue         # Login / Sign up
-    ├── DashboardView.vue    # KPIs + Chart.js (bars + doughnut) + recent transactions
-    ├── TransactionsView.vue # Filterable/sortable table + transaction CRUD
-    ├── BanksView.vue        # Bank grid + CRUD
-    ├── CategoriesView.vue   # Categories grouped by type + CRUD
-    └── AdminView.vue        # Admin panel (role management)
+├── components/              # AppModal, AppToast, TransactionForm
+└── views/                   # Dashboard, Transactions, Banks, Categories, Backup
 
-supabase/
-├── schema.sql                # Base schema: banks, categories, transactions
-└── migrations/               # Incremental migrations (roles, security, recurrence, etc.)
-
-scripts/
-└── xlsx_to_cmoni.py          # Converts the personal finances Excel file into cMoni's import JSON
+docs/decisions/              # Decisions taken, and why
+scripts/deploy.sh            # Test, build and publish
 ```
 
-## Database (Supabase)
+## Data
 
-Main tables, all with `user_id uuid references auth.users` and **Row Level Security** enabled:
+One SQLite file in the browser's private file system holds everything: `banks`, `categories`, `concepts` and `transactions`. There are no accounts: whoever opens the app in that browser sees the data. The app can be open in only one tab per browser.
 
-- `profiles` — id, email, roles (`user`/`superadmin`)
-- `banks` — id, user_id, name, color
-- `categories` — id, user_id, name, type (`ingreso|gasto|ahorro|inversion`)
-- `transactions` — id, user_id, type, category_id, concept, amount, periodicity, date, bank_id, notes
+Nothing syncs between devices. Data moves by restoring a backup, which replaces everything on the device.
 
-The full schema and its evolution live in `supabase/schema.sql` and `supabase/migrations/`.
+## Backup
 
-## Authentication flow
-
-1. `supabase.auth.getSession()` in `useAuth.js` restores the session from `localStorage`.
-2. `router.beforeEach` calls `getSession()` and redirects to `/auth` if there's no session.
-3. After login, `App.vue` runs `seedInitialData()` (default banks and categories on first login).
-4. `db.js` fetches the `user_id` on every write via `supabase.auth.getUser()`; RLS handles the rest.
-
-## Conventions
-
-- The app uses **camelCase** (`categoryId`, `bankId`); Supabase returns **snake_case** (`category_id`, `bank_id`). The translation happens in `db.js` (`txToApp` / `txToDB`).
-- Views never call Supabase directly: they always go through `db.js`.
-- Auth state is a **module-level singleton** in `useAuth.js` (no Pinia).
-- Toasts are also a module-level singleton in `useToast.js`.
+- **Automatic:** once Dropbox is connected, the app keeps a single file there, `cmoni.db.gz`, and replaces it after each change.
+- **Separate copies:** "Guardar copia aparte" saves `cmoni-YYYY-MM-DD.db.gz`, which the app never touches again.
+- **Two devices:** if the file in Dropbox is not the one this device last uploaded, the automatic backup stops and asks whether to restore that file or replace it.
+- **File:** a backup can also be saved to, and restored from, a file.
+- **From the Supabase version:** "Importar fichero .json" reads the export that version produced.
 
 ## Importing data from Excel
 
@@ -126,9 +91,11 @@ python3 scripts/xlsx_to_cmoni.py [year]
 
 Generates `docs/cmoni_import.json` (defaults to year 2024).
 
-## Deployment (Netlify)
+## Deployment (Cloudflare Workers)
 
-- Build command: `pnpm build` (Netlify detects pnpm from `pnpm-lock.yaml` and `packageManager`)
-- Publish directory: `dist`
-- Hash-based routing (`#/route`) → no `netlify.toml` needed for redirects
-- Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Netlify → Environment variables
+The app is served as static files at https://app.cmoni.workers.dev. The address must not change: each browser's data and the Dropbox sign-in are tied to it.
+
+1. Once: put an API token of the cMoni Cloudflare account in `.env` as `CLOUDFLARE_API_TOKEN` (template "Edit Cloudflare Workers").
+2. `pnpm run deploy`.
+
+A deploy reaches a device the next time the app is opened online; it then shows "Hay una versión nueva" and waits for the user.

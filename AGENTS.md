@@ -2,48 +2,50 @@
 
 ## Overview
 
-SPA de finanzas personales: registra ingresos, gastos, ahorro e inversión, muestra el balance mensual con gráficas y gestiona bancos, categorías y conceptos propios. Los datos viven en Supabase y cada usuario solo ve los suyos. Sustituye a la hoja `docs/Finanzas_Personales_v3.xlsx`, de la que derivan categorías, bancos y conceptos. Objetivo: coste mínimo (free tier de Supabase + Netlify) y sin servidor propio.
+PWA de finanzas personales: registra ingresos, gastos, ahorro e inversión, muestra el balance mensual con gráficas y gestiona bancos, categorías y conceptos propios. No tiene servidor: los datos viven en el navegador de cada dispositivo, un solo usuario por dispositivo, y se copian al Dropbox del usuario. Sustituye a la hoja `docs/Finanzas_Personales_v3.xlsx`, de la que derivan categorías, bancos y conceptos. Vive en https://app.cmoni.workers.dev.
 
 ## Stack
 
 - Vue 3.5 (Composition API, `<script setup>`), Vue Router 5 en modo hash
-- pnpm 11 (versión fijada en `packageManager`), Vite 6 (`base: './'`), Tailwind CSS 4 vía `@tailwindcss/vite`
-- Supabase (`@supabase/supabase-js` 2): PostgreSQL con RLS + Auth email/contraseña
-- Chart.js 4
+- pnpm 11 (versión fijada en `packageManager`), Vite 6, Tailwind CSS 4 vía `@tailwindcss/vite`
+- SQLite en WebAssembly (`@sqlite.org/sqlite-wasm`) guardado en OPFS; el fichero de la base de datos es todo el estado de la app
+- `vite-plugin-pwa` (manifest y service worker), Chart.js 4
+- Cloudflare Workers, solo ficheros estáticos (`wrangler.jsonc`)
 
 ## Commands
 
 ```bash
 pnpm dev         # localhost:5173
 pnpm build       # → dist/
-pnpm preview     # sirve dist/
+pnpm preview     # sirve dist/ (el service worker solo existe en el build)
 pnpm test        # Vitest (una pasada)
+pnpm run deploy  # scripts/deploy.sh: tests, build y publicación en Cloudflare
 python3 scripts/xlsx_to_cmoni.py [año]   # Excel → docs/cmoni_import.json (requiere openpyxl)
 ```
 
-Tests con Vitest junto al código (`src/*.test.js`); hoy solo cubren `recurrence.js`. No hay linter.
+Tests con Vitest junto al código (`*.test.js`); cubren `recurrence.js` y `src/data/`. No hay linter.
 
 ## Structure
 
-- `src/db.js` — capa de servicio sobre Supabase, mapeo camelCase↔snake_case (`txToApp`/`txToDB`), `seedInitialData`, `exportData`/`importData`
+- `src/data/` — la capa de datos, sin Vue: `database.js` (schema y migraciones), `repository.js` (lecturas y escrituras, mapeo camelCase↔snake_case), `backup.js` (copia y restauración del fichero), `dropbox.js`, `backupService.js` (cuándo copiar, conflictos, avisos) y `dbWorker.js` (el worker dueño de la base de datos)
+- `src/db.js` — lo que usan las vistas: habla con el worker y avisa al servicio de copia tras cada escritura
 - `src/recurrence.js` — `expandTransactions()`: expande movimientos recurrentes en ocurrencias virtuales por año/mes
-- `src/composables/` — `useAuth` (sesión, roles, rol activo) y `useToast`, singletons de módulo (no Pinia)
-- `src/views/` — Auth, Dashboard, Transactions, Banks, Categories, Admin (solo superadmin)
-- `src/components/` — `AppModal`, `AppToast`, `TransactionForm`, `RoleSwitcher`
-- `src/router.js` — rutas + guard de sesión y de rol admin
-- `supabase/schema.sql` — schema base; `supabase/migrations/` — cambios incrementales numerados
-- `scripts/` — conversión del Excel al JSON importable
+- `src/composables/` — `useBackup` y `useToast`, singletons de módulo (no Pinia)
+- `src/views/` — Dashboard, Transactions, Banks, Categories, Backup; `src/components/` — `AppModal`, `AppToast`, `TransactionForm`
+- `docs/decisions/` — decisiones tomadas y por qué; leerlas antes de cambiar datos, copia o despliegue
 
 ## Gotchas
 
-- Las vistas nunca llaman a Supabase directamente: siempre pasan por `db.js`. Cualquier columna nueva de `transactions` se añade en `txToApp` y en `txToDB`.
-- `db.js` obtiene el `user_id` con `supabase.auth.getUser()` en cada escritura; el aislamiento entre usuarios lo garantiza RLS, así que toda tabla nueva necesita `user_id` y su política `*_own`.
-- `getSession()` solo se llama una vez, en `useAuth.js`; el router espera a `sessionReady`. Llamarlo en otro sitio provoca contención del Web Lock de Supabase.
+- No añadir backend, analítica ni llamadas remotas, salvo al Dropbox del propio usuario.
+- Las vistas nunca tocan la base de datos: siempre pasan por `db.js`. El código de `src/data/` es síncrono y solo corre dentro del worker (OPFS no permite otra cosa); los tests lo ejecutan en Node sobre bases de datos en memoria.
+- Una escritura nueva se añade en `repository.js` y se expone en `db.js` con `write(...)`; si no, el cambio no se copia a Dropbox. Cualquier columna nueva de `transactions` se añade en `columns`, `txToApp` y `txToDB`.
+- Un cambio de schema necesita una migración en `openAppDatabase` y subir `schemaVersion`: las copias antiguas y los dispositivos que actualizan tarde traen ficheros viejos.
+- La app solo puede estar abierta en una pestaña por navegador (bloqueo exclusivo de `opfs-sahpool`); la segunda muestra un mensaje.
 - Un movimiento recurrente es **un solo registro por serie** (`date`, `end_date`, `periodicity`, `periodicity_multiplier`, `repeats_annually`). Dashboard y Movimientos trabajan sobre la expansión de `expandTransactions()`; las ocurrencias comparten el `id` del registro original, así que editar o borrar una afecta a toda la serie.
-- `schema.sql` no es solo el schema inicial: al final lleva `alter table` añadidos después. Para montar una base nueva se aplica `schema.sql` y luego cada migración en orden, a mano (SQL Editor). No hay Supabase CLI configurado.
-- Los roles están en `profiles.roles` (array). Las rutas admin dependen del **rol activo** (`activeRole`, persistido en `localStorage`), no solo de tener el rol `superadmin`.
-- Tras el login, `App.vue` ejecuta `seedInitialData()` (bancos y categorías por defecto si el usuario no tiene ninguno).
-- Hash routing: Netlify no necesita `netlify.toml` para redirecciones. Variables `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en `.env` (local, ver `.env.example`) o en Netlify → Environment variables.
-- Supabase (plan gratuito) pausa el proyecto tras ~7 días sin actividad. `.github/workflows/supabase-keepalive.yml` lo evita con una consulta diaria; necesita los secrets `SUPABASE_URL` y `SUPABASE_ANON_KEY` en GitHub y solo se ejecuta desde la rama por defecto.
-- pnpm 11 bloquea los scripts de instalación de las dependencias y falla si alguno está pendiente de aprobar. Las aprobadas van en `allowBuilds` de `pnpm-workspace.yaml` (hoy solo `esbuild`); al añadir una dependencia que lo necesite, `pnpm approve-builds <paquete>`.
-- La `description` de `package.json` menciona Dexie.js, que ya no se usa.
+- La copia automática es un único fichero en Dropbox (`cmoni.db.gz`) y nunca reemplaza uno que no subió este dispositivo: se detiene y pregunta. Su estado (sesión, revisión, pendiente) está en `localStorage`, no en la base de datos, para que restaurar no traiga una sesión vieja.
+- Funciona sin conexión: el service worker guarda la app entera. Un despliegue llega a un dispositivo cuando la app se abre con conexión; muestra «Hay una versión nueva» y no recarga sola. Un despliegue debe seguir funcionando con los datos que dejó una versión anterior.
+- La dirección no puede cambiar: los datos de cada navegador y el retorno de Dropbox (`/dropbox`) están atados a ella. No renombrar el worker ni activar preview URLs.
+- `wrangler.jsonc` fija el `account_id` de la cuenta de cMoni y no debe quitarse: otra cuenta del usuario tiene un worker con el mismo nombre (`app`). `scripts/deploy.sh` se niega a desplegar sin él.
+- La clave de la app de Dropbox va en `.env` como `VITE_DROPBOX_APP_KEY` y, para desplegar, el token de la cuenta de Cloudflare como `CLOUDFLARE_API_TOKEN` (ver `.env.example`). Sin la primera la copia a Dropbox no aparece.
+- pnpm 11 bloquea los scripts de instalación de las dependencias y falla si alguno está pendiente de aprobar. Las aprobadas van en `allowBuilds` de `pnpm-workspace.yaml`; al añadir una dependencia que lo necesite, `pnpm approve-builds <paquete>`.
+- `.gitignore` excluye `docs/` (salvo `docs/decisions/`) y `scripts/` (salvo `deploy.sh`): contienen datos personales.
