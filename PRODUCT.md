@@ -13,7 +13,7 @@ Una sola persona: el propio autor, que lleva con cMoni sus finanzas personales e
 Registrar ingresos, gastos, ahorro e inversión y saber cómo va el mes. Sustituye a una hoja de cálculo personal (`docs/Finanzas_Personales_v3.xlsx`), de la que vienen las categorías, los bancos y los conceptos.
 
 Al abrirla sin intención de apuntar nada, tiene que responder de un vistazo:
-- cuánto queda este mes (ingresos menos gastos, ahorro e inversión);
+- cuánto queda este mes (lo disponible menos gastos, ahorro e inversión; lo disponible es el sueldo del mes anterior más los otros ingresos del mes);
 - en qué se va el dinero (reparto del gasto por categorías);
 - cuánto se ahorra e invierte, en el mes y en el año;
 - qué cargos fijos vienen (recurrentes pendientes del mes).

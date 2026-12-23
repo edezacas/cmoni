@@ -37,6 +37,32 @@ describe('backup', () => {
         expect(everything(repository(target))).toEqual(everything(source.repo))
     })
 
+    const settings = (repo) => repo.categories.getAll().filter((c) => c.spent_next_month).map((c) => c.name)
+
+    it('gives Sueldo the setting when restoring a version 2 backup', async () => {
+        const source = withData()
+        source.db.exec('ALTER TABLE categories DROP COLUMN spent_next_month')
+        source.db.exec('PRAGMA user_version = 2')
+        const target = appDatabase()
+
+        await restoreBackup(sqlite3, target, await createBackup(sqlite3, source.db))
+
+        expect(settings(repository(target))).toEqual(['Sueldo'])
+        expect(repository(target).transactions.getAll()).toEqual(source.repo.transactions.getAll())
+    })
+
+    it('restores the setting as it was saved', async () => {
+        const source = withData()
+        for (const c of source.repo.categories.getAll()) {
+            source.repo.categories.update(c.id, {spent_next_month: c.name === 'Otros ingresos' ? 1 : 0})
+        }
+        const target = appDatabase()
+
+        await restoreBackup(sqlite3, target, await createBackup(sqlite3, source.db))
+
+        expect(settings(repository(target))).toEqual(['Otros ingresos'])
+    })
+
     it.each([
         ['bytes that are not gzip', async () => new Uint8Array([1, 2, 3])],
         ['a gzip of something else', () => gzip(new TextEncoder().encode('hola'))],

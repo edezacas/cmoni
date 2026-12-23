@@ -11,12 +11,30 @@ export function parseAmount(text) {
     return /^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN
 }
 
-/** Totals by type, what was set aside (savings plus investment) and what is left. */
+/** Totals by type and what was set aside (savings plus investment). */
 export function monthTotals(occurrences) {
     const t = {ingreso: 0, gasto: 0, ahorro: 0, inversion: 0}
     for (const o of occurrences) t[o.type] += o.amount || 0
-    const apartado = t.ahorro + t.inversion
-    return {...t, apartado, left: t.ingreso - t.gasto - apartado}
+    return {...t, apartado: t.ahorro + t.inversion}
+}
+
+/**
+ * monthTotals of a month (0 = the whole year) from the stored transactions, plus
+ * the money available to spend in it and what is left of that. Income of a
+ * category with spent_next_month is available the month after its date.
+ */
+export function periodTotals(transactions, categories, year, month) {
+    const spentNext = new Set(categories.filter((c) => c.spent_next_month).map((c) => c.id))
+    const isSalary = (o) => o.type === 'ingreso' && spentNext.has(o.categoryId)
+    const current = expandTransactions(transactions, year, month)
+    const months = month === 0 ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] : [month]
+    const salaries = months
+        .flatMap((m) => expandTransactions(transactions, m === 1 ? year - 1 : year, m === 1 ? 12 : m - 1))
+        .filter(isSalary)
+
+    const totals = monthTotals(current)
+    const disponible = monthTotals([...salaries, ...current.filter((o) => !isSalary(o))]).ingreso
+    return {...totals, disponible, left: disponible - totals.gasto - totals.apartado}
 }
 
 /** Expenses by category name, largest first. */

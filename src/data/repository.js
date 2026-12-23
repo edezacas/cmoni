@@ -1,7 +1,7 @@
 /** The columns the app may write, by table, in the order a restore must fill the tables. */
 export const columns = {
     banks: ['name', 'color'],
-    categories: ['name', 'type'],
+    categories: ['name', 'type', 'spent_next_month'],
     concepts: ['category_id', 'name'],
     transactions: [
         'type', 'category_id', 'concept', 'concept_id', 'amount', 'periodicity', 'periodicity_multiplier',
@@ -140,7 +140,10 @@ export function repository(db) {
             db.transaction(() => {
                 for (const table of Object.keys(columns).reverse()) db.exec(`DELETE FROM ${table}`)
                 const bankMap = new Map(json.banks.map((b) => [b.id, insert('banks', b)]))
-                const catMap = new Map(json.categories.map((c) => [c.id, insert('categories', c)]))
+                // Exports older than the setting get the same default as an older database.
+                const catMap = new Map(json.categories.map((c) => [c.id, insert('categories', {
+                    spent_next_month: c.name === 'Sueldo' && c.type === 'ingreso' ? 1 : 0, ...c,
+                })]))
                 const conceptMap = new Map(
                     (json.concepts ?? []).map((co) => [co.id, insert('concepts', {name: co.name, category_id: catMap.get(co.category_id)})]),
                 )

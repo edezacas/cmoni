@@ -192,10 +192,74 @@ describe('a database from schema version 1', () => {
         const db = openAppDatabase(memoryDatabase())
         repository(db).transactions.add(tx)
         db.exec('ALTER TABLE transactions DROP COLUMN skipped_dates')
+        db.exec('ALTER TABLE categories DROP COLUMN spent_next_month')
         db.exec('PRAGMA user_version = 1')
         const [saved] = repository(openAppDatabase(db)).transactions.getAll()
         expect(saved).toMatchObject({...tx, skippedDates: []})
+        expect(Number(db.selectValue('PRAGMA user_version'))).toBe(3)
+    })
+})
+
+const settings = (repo) => Object.fromEntries(repo.categories.getAll().map((c) => [c.name, c.spent_next_month]))
+const onlySalary = {
+    'Sueldo': 1, 'Otros ingresos': 0, 'Vivienda': 0, 'Parking & Vehículos': 0, 'Niños': 0, 'Autónomo': 0, 'Varios': 0,
+    'Ahorro': 0, 'Inversión': 0,
+}
+const salaryCategory = (repo) => repo.categories.getAll().find((c) => c.name === 'Sueldo')
+
+describe('categories whose income is spent the next month', () => {
+    const version2 = () => {
+        const db = openAppDatabase(memoryDatabase())
+        db.exec('ALTER TABLE categories DROP COLUMN spent_next_month')
+        db.exec('PRAGMA user_version = 2')
+        return db
+    }
+
+    it('are only Sueldo in a new database', () => {
+        expect(settings(repo)).toEqual(onlySalary)
+    })
+
+    it('are only Sueldo after updating a version 2 file, which keeps its transactions', () => {
+        const db = version2()
+        repository(db).transactions.add(tx)
+        const updated = repository(openAppDatabase(db))
+        expect(settings(updated)).toEqual(onlySalary)
+        expect(updated.transactions.getAll()).toEqual([expect.objectContaining(tx)])
+    })
+
+    it('are none when Sueldo was renamed', () => {
+        const db = version2()
+        db.exec("UPDATE categories SET name = 'Nómina' WHERE name = 'Sueldo'")
+        expect(Object.values(settings(repository(openAppDatabase(db))))).not.toContain(1)
+    })
+
+    it('do not include a category that is not income or not named exactly Sueldo', () => {
+        const db = version2()
+        repository(db).categories.add({name: 'Sueldo', type: 'gasto'})
+        repository(db).categories.add({name: 'sueldo', type: 'ingreso'})
+        const on = repository(openAppDatabase(db)).categories.getAll().filter((c) => c.spent_next_month)
+        expect(on.map((c) => [c.name, c.type])).toEqual([['Sueldo', 'ingreso']])
+    })
+
+    it('stay off once turned off, when the database is opened again', () => {
+        const db = openAppDatabase(memoryDatabase())
+        const {id} = salaryCategory(repository(db))
+        repository(db).categories.update(id, {spent_next_month: 0})
+        expect(salaryCategory(repository(openAppDatabase(db))).spent_next_month).toBe(0)
+    })
+
+    it('keep the setting when updated without it', () => {
+        const {id} = salaryCategory(repo)
+        repo.categories.update(id, {name: 'Nómina', type: 'ingreso'})
+        expect(settings(repo)['Nómina']).toBe(1)
+    })
+
+    it('leaves a version 2 file as it was when updating it fails', () => {
+        const db = version2()
+        db.exec("CREATE TRIGGER fail BEFORE UPDATE ON categories BEGIN SELECT RAISE(ABORT, 'boom'); END")
+        expect(() => openAppDatabase(db)).toThrow('boom')
         expect(Number(db.selectValue('PRAGMA user_version'))).toBe(2)
+        expect(db.selectValues("SELECT name FROM pragma_table_info('categories')")).not.toContain('spent_next_month')
     })
 })
 
@@ -280,6 +344,24 @@ describe('importing an export of the Supabase version', () => {
         expect(repo.transactions.getAll()[0]).toMatchObject({
             categoryId: repo.categories.getAll()[0].id, bankId: null, conceptId: null, concept: 'Sueldo', periodicityMultiplier: 1,
         })
+    })
+
+    it('turns the setting on only for Sueldo of type income when the export lacks it', () => {
+        repo.importData({...exported, concepts: [], transactions: [], categories: [
+            {id: 1, name: 'Sueldo', type: 'ingreso'},
+            {id: 2, name: 'Otros ingresos', type: 'ingreso'},
+            {id: 3, name: 'Sueldo', type: 'gasto'},
+        ]})
+        expect(repo.categories.getAll().map((c) => [c.name, c.type, c.spent_next_month]).sort())
+            .toEqual([['Otros ingresos', 'ingreso', 0], ['Sueldo', 'gasto', 0], ['Sueldo', 'ingreso', 1]])
+    })
+
+    it('keeps the setting that an export brings', () => {
+        repo.importData({...exported, concepts: [], transactions: [], categories: [
+            {id: 1, name: 'Sueldo', type: 'ingreso', spent_next_month: 0},
+            {id: 2, name: 'Otros ingresos', type: 'ingreso', spent_next_month: 1},
+        ]})
+        expect(settings(repo)).toEqual({'Sueldo': 0, 'Otros ingresos': 1})
     })
 
     it('rejects a file that is not an export', () => {

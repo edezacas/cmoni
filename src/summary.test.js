@@ -1,5 +1,5 @@
 import {describe, it, expect} from 'vitest'
-import {nextOccurrence, parseAmount, monthTotals, spendingByCategory, upcomingFixed, recentConcepts, groupByDay, matchesSearch} from './summary.js'
+import {nextOccurrence, parseAmount, monthTotals, periodTotals, spendingByCategory, upcomingFixed, recentConcepts, groupByDay, matchesSearch} from './summary.js'
 
 const tx = (fields) => ({id: 1, type: 'gasto', amount: 10, periodicity: 'unico', periodicityMultiplier: 1, date: '2026-12-01', endDate: null, repeatsAnnually: false, skippedDates: [], categoryId: null, conceptId: null, bankId: null, notes: '', ...fields})
 
@@ -15,12 +15,79 @@ describe('parseAmount', () => {
 })
 
 describe('monthTotals', () => {
-    it('adds each type and what is left after spending and setting money aside', () => {
+    it('adds each type and what was set aside', () => {
         const t = monthTotals([
             tx({type: 'ingreso', amount: 3710}), tx({type: 'gasto', amount: 2148.6}),
             tx({type: 'ahorro', amount: 600}), tx({type: 'inversion', amount: 300}),
         ])
-        expect(t).toEqual({ingreso: 3710, gasto: 2148.6, ahorro: 600, inversion: 300, apartado: 900, left: 3710 - 2148.6 - 900})
+        expect(t).toEqual({ingreso: 3710, gasto: 2148.6, ahorro: 600, inversion: 300, apartado: 900})
+    })
+})
+
+describe('periodTotals', () => {
+    const categories = [
+        {id: 1, name: 'Sueldo', type: 'ingreso', spent_next_month: 1},
+        {id: 2, name: 'Otros ingresos', type: 'ingreso', spent_next_month: 0},
+        {id: 3, name: 'Vivienda', type: 'gasto', spent_next_month: 0},
+    ]
+    const salary = (fields) => tx({type: 'ingreso', categoryId: 1, amount: 2000, ...fields})
+    const monthly = {periodicity: 'mensual', date: '2026-01-01'}
+    const data = [
+        salary({date: '2026-11-28'}),
+        salary({date: '2026-12-28', amount: 2100}),
+        tx({type: 'ingreso', categoryId: 2, amount: 100, date: '2026-12-10'}),
+        tx({categoryId: 3, amount: 1500}),
+        tx({type: 'ahorro', amount: 300}),
+    ]
+
+    it('spends the salary of the previous month and the other income of this one', () => {
+        expect(periodTotals(data, categories, 2026, 12))
+            .toEqual({ingreso: 2200, gasto: 1500, ahorro: 300, inversion: 0, apartado: 300, disponible: 2100, left: 300})
+    })
+
+    it('takes December\'s salary in January and carries nothing else over', () => {
+        expect(periodTotals(data, categories, 2027, 1)).toMatchObject({ingreso: 0, disponible: 2100, left: 2100})
+    })
+
+    it('adds up a whole year with the salaries from December before to November', () => {
+        const series = [salary(monthly), tx({...monthly, amount: 1800})]
+        const year = periodTotals(series, categories, 2026, 0)
+        expect(year).toMatchObject({ingreso: 24000, disponible: 22000, left: 400})
+
+        const months = Array.from({length: 12}, (_, i) => periodTotals(series, categories, 2026, i + 1))
+        for (const key of Object.keys(year)) expect(months.reduce((sum, m) => sum + m[key], 0)).toBe(year[key])
+
+        const withPrevious = [...series, salary({date: '2025-12-15'})]
+        expect(periodTotals(withPrevious, categories, 2026, 0)).toMatchObject({ingreso: 24000, left: 2400})
+    })
+
+    it('keeps the other income of December in its year', () => {
+        expect(periodTotals(data, categories, 2026, 0)).toMatchObject({ingreso: 4200, disponible: 2100, left: 300})
+    })
+
+    it('counts a salary on day 31 that ends in November, clamped to the 30th, in December and not after', () => {
+        const series = [salary({periodicity: 'mensual', date: '2026-01-31', endDate: '2026-11-30'})]
+        expect(periodTotals(series, categories, 2026, 12)).toMatchObject({ingreso: 0, disponible: 2000})
+        expect(periodTotals(series, categories, 2027, 1).disponible).toBe(0)
+    })
+
+    it('leaves a skipped salary out of the month that would have spent it', () => {
+        const series = [salary({periodicity: 'mensual', date: '2026-01-31', skippedDates: ['2026-11-30']})]
+        expect(periodTotals(series, categories, 2026, 12)).toMatchObject({ingreso: 2000, disponible: 0})
+        expect(periodTotals(series, categories, 2027, 1).disponible).toBe(2000)
+    })
+
+    it('counts in its own month an income without category or whose category has the setting off', () => {
+        const incomes = [tx({type: 'ingreso', amount: 50}), tx({type: 'ingreso', categoryId: 2, amount: 70})]
+        expect(periodTotals(incomes, categories, 2026, 12).disponible).toBe(120)
+        expect(periodTotals(incomes, categories, 2027, 1).disponible).toBe(0)
+    })
+
+    it('never takes something other than income for a salary, whatever its category', () => {
+        const others = [tx({categoryId: 1, amount: 40}), tx({type: 'inversion', categoryId: 1, amount: 60})]
+        expect(periodTotals(others, categories, 2026, 12))
+            .toMatchObject({gasto: 40, inversion: 60, apartado: 60, disponible: 0, left: -100})
+        expect(periodTotals(others, categories, 2027, 1)).toMatchObject({gasto: 0, disponible: 0, left: 0})
     })
 })
 

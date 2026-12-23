@@ -1,4 +1,4 @@
-export const schemaVersion = 2
+export const schemaVersion = 3
 
 const types = "('ingreso','gasto','ahorro','inversion')"
 
@@ -16,6 +16,11 @@ export function openAppDatabase(db) {
         if (version < 1) create(db)
         // The dates a recurring series leaves out, as a JSON array of 'YYYY-MM-DD'.
         if (version < 2) db.exec("ALTER TABLE transactions ADD COLUMN skipped_dates TEXT NOT NULL DEFAULT '[]'")
+        // Categories whose income is spent the month after it is received.
+        if (version < 3) {
+            db.exec('ALTER TABLE categories ADD COLUMN spent_next_month INTEGER NOT NULL DEFAULT 0')
+            db.exec("UPDATE categories SET spent_next_month = 1 WHERE name = 'Sueldo' AND type = 'ingreso'")
+        }
         db.exec(`PRAGMA user_version = ${schemaVersion}`)
     })
     return db

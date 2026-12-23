@@ -38,6 +38,16 @@
             <option v-for="(v, k) in TYPES" :key="k" :value="k">{{ v.label }}</option>
           </select>
         </label>
+        <div v-if="form.type === 'ingreso'">
+          <label class="flex items-center justify-between gap-3 min-h-11 cursor-pointer">
+            <span class="label">Se gasta el mes siguiente</span>
+            <input v-model="form.spentNextMonth" type="checkbox" class="w-5 h-5 shrink-0 accent-ink"
+                   aria-describedby="spent-next-month-help">
+          </label>
+          <p id="spent-next-month-help" class="text-[13px] text-muted">
+            Lo que cobras un mes cuenta como disponible en el siguiente, como un sueldo.
+          </p>
+        </div>
         <div class="flex flex-col gap-2 pt-2">
           <button type="submit" class="btn btn-primary h-12">{{ editingCat ? 'Guardar cambios' : 'Añadir categoría' }}</button>
           <template v-if="editingCat">
@@ -108,7 +118,7 @@ const concepts     = ref([])
 const showModal    = ref(false)
 const editingCat   = ref(null)
 
-const form = ref({ name: '', type: 'gasto' })
+const form = ref({ name: '', type: 'gasto', spentNextMonth: false })
 
 // Concepts modal state
 const showConceptsModal  = ref(false)
@@ -160,13 +170,13 @@ onMounted(loadData)
 
 function openNew() {
   editingCat.value = null
-  form.value = { name: '', type: 'gasto' }
+  form.value = { name: '', type: 'gasto', spentNextMonth: false }
   showModal.value = true
 }
 
 function openEdit(cat) {
   editingCat.value = cat
-  form.value = { name: cat.name, type: cat.type }
+  form.value = { name: cat.name, type: cat.type, spentNextMonth: !!cat.spent_next_month }
   showModal.value = true
 }
 
@@ -176,7 +186,8 @@ function closeModal() {
 }
 
 async function saveCategory() {
-  const data = { name: form.value.name.trim(), type: form.value.type }
+  const { type, spentNextMonth } = form.value
+  const data = { name: form.value.name.trim(), type, spent_next_month: type === 'ingreso' && spentNextMonth ? 1 : 0 }
   if (!data.name) { toast.error('El nombre es obligatorio.'); return }
 
   if (editingCat.value) {

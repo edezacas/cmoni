@@ -15,16 +15,17 @@
           {{ intPart }}<span class="text-[34px] text-muted">,{{ decPart }} €</span>
         </p>
       </div>
-      <div v-if="totals.ingreso > 0" class="flex h-2 gap-0.5" role="img"
-           :aria-label="`Gastado ${share.gasto}%, apartado ${share.apartado}% de lo que ha entrado`">
+      <div v-if="totals.disponible > 0" class="flex h-2 gap-0.5" role="img"
+           :aria-label="`Gastado ${share.gasto}%, apartado ${share.apartado}% de lo disponible`">
         <div class="bg-ink" :style="{ flex: share.gasto }"></div>
         <div class="bg-aside" :style="{ flex: share.apartado }"></div>
         <div class="bg-track" :style="{ flex: share.left }"></div>
       </div>
-      <dl class="grid grid-cols-3 gap-2">
-        <div><dt class="label">Ingresos</dt><dd class="num text-[17px] text-income">{{ fmt.amount(totals.ingreso) }}</dd></div>
+      <dl class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div><dt class="label">Disponible</dt><dd class="num text-[17px]">{{ fmt.amount(totals.disponible) }}</dd></div>
         <div><dt class="label">Gastos</dt><dd class="num text-[17px]">{{ fmt.amount(totals.gasto) }}</dd></div>
         <div><dt class="label">Apartado</dt><dd class="num text-[17px] text-aside">{{ fmt.amount(totals.apartado) }}</dd></div>
+        <div><dt class="label">Ingresos</dt><dd class="num text-[17px] text-income">{{ fmt.amount(totals.ingreso) }}</dd></div>
       </dl>
     </section>
 
@@ -90,7 +91,7 @@ import { db, onDataChange } from '../db.js'
 import { MONTHS } from '../constants.js'
 import { fmt, todayISO } from '../utils.js'
 import { expandTransactions } from '../recurrence.js'
-import { monthTotals, spendingByCategory, upcomingFixed } from '../summary.js'
+import { monthTotals, periodTotals, spendingByCategory, upcomingFixed } from '../summary.js'
 import { useTransactionSheet } from '../composables/useTransactionSheet.js'
 import { useTheme } from '../composables/useTheme.js'
 import MonthNav from '../components/MonthNav.vue'
@@ -107,7 +108,7 @@ const concepts   = ref([])
 const showAllCats = ref(false)
 
 const occurrences = computed(() => expandTransactions(allTx.value, selYear.value, selMonth.value))
-const totals      = computed(() => monthTotals(occurrences.value))
+const totals      = computed(() => periodTotals(allTx.value, categories.value, selYear.value, selMonth.value))
 const left        = computed(() => totals.value.left)
 const intPart     = computed(() => (left.value < 0 ? '−' : '') + fmt.amount(Math.abs(left.value)).split(',')[0])
 const decPart     = computed(() => fmt.amount(Math.abs(left.value)).split(',')[1])
@@ -119,8 +120,8 @@ const periodPhrase = computed(() => {
 })
 
 const share = computed(() => {
-  const { ingreso, gasto, apartado } = totals.value
-  const pct = (n) => Math.max(0, Math.round(n / ingreso * 100))
+  const { disponible, gasto, apartado } = totals.value
+  const pct = (n) => Math.max(0, Math.round(n / disponible * 100))
   return { gasto: pct(gasto), apartado: pct(apartado), left: Math.max(0, 100 - pct(gasto) - pct(apartado)) }
 })
 
